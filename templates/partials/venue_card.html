@@ -1,0 +1,17 @@
+{% load aurora %}
+<div class="pcard">
+  <a href="{% url 'venue_detail' v.pk %}" style="color:inherit;text-decoration:none">
+    {% if v.approved_photos %}<img class="ph" loading="lazy" src="{% url 'media_file' v.approved_photos.0.pk %}" alt="Foto de {{ v.name }}">{% else %}<div class="ph"></div>{% endif %}
+    <div class="meta">
+      <h3>{{ v.name }}</h3>
+      <div class="small muted">{{ v.zone.name }}{% if v.distance %} · {{ v.distance|floatformat:1 }} km{% endif %}</div>
+      <div class="row small between" style="margin-top:.25rem">
+        <b>{{ v.price_mzn|mzn }} MT</b>
+        {% if v.rating_count %}<span>{% stars v.rating_avg %}</span>{% else %}<span class="badge">Novo</span>{% endif %}
+      </div>
+    </div>
+    <span class="tag row">{% if v.verified %}<span class="badge ok">✓ Verificado</span>{% endif %}{% if v.is_highlighted %}<span class="badge brand">Destaque</span>{% endif %}</span>
+  </a>
+  <form method="post" action="{% url 'favorite_toggle' %}">{% csrf_token %}<input type="hidden" name="type" value="venue"><input type="hidden" name="id" value="{{ v.pk }}">
+    <button class="fav" aria-label="Favorito">{% fav_mark favs 'venue' v.pk %}</button></form>
+</div>

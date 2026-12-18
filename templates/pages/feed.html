@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block title %}Início{% endblock %}
+{% block content %}
+<h2 style="margin:18px 0 8px">Mais bem avaliadas</h2>
+<div class="cards">{% for p in top %}{% include 'partials/provider_card.html' %}{% empty %}<div class="card muted">Ainda sem avaliações.</div>{% endfor %}</div>
+<h2 style="margin:22px 0 8px">Novas</h2>
+<div class="cards">{% for p in newest %}{% include 'partials/provider_card.html' %}{% empty %}<div class="card muted">Sem perfis ativos.</div>{% endfor %}</div>
+<h2 style="margin:22px 0 8px">Guest houses</h2>
+<div class="cards">{% for v in venues %}{% include 'partials/venue_card.html' %}{% empty %}<div class="card muted">Sem guest houses.</div>{% endfor %}</div>
+{% endblock %}

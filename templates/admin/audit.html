@@ -1,0 +1,5 @@
+{% extends 'base_admin.html' %}{% block content %}
+<h1>Auditoria</h1>
+{% if bad %}<div class="flash err">Cadeia de auditoria adulterada a partir do registo #{{ bad }}.</div>{% else %}<div class="flash">Integridade da cadeia verificada ✓</div>{% endif %}
+<div class="table-wrap"><table class="stack-m"><thead><tr><th>#</th><th>Quando</th><th>Quem</th><th>Ação</th><th>Alvo</th></tr></thead><tbody>{% for r in page %}<tr><td>{{ r.pk }}</td><td>{{ r.created_at|date:"d/m/Y H:i" }}</td><td>{{ r.admin.name }}</td><td>{{ r.action }}</td><td>{{ r.subject_type }} {{ r.subject_id|default:"" }}</td></tr>{% endfor %}</tbody></table></div>
+{% include 'partials/pager.html' %}{% endblock %}

@@ -1,0 +1,13 @@
+{% extends 'base_admin.html' %}{% block content %}
+<h1>Verificação — {% if kind == 'provider' %}{{ profile.display_name }}{% else %}{{ obj.name }}{% endif %}</h1>
+<div class="grid2">
+  <div class="card stack"><h3>Documentos (cifrados · cada visualização fica registada)</h3>
+    {% if kind == 'provider' %}<div><b>Nome legal:</b> {{ obj.legal_name }}</div><div><b>Nascimento:</b> {{ profile.birth_date|date:"d/m/Y" }} ({{ profile.age }} anos)</div><div><b>Código de prova de vida:</b> {{ obj.liveness_code }}</div>
+      <div class="row"><a class="btn alt sm" target="_blank" href="{% url 'admin_verif_file' kind obj.pk 'doc' %}">Ver documento</a><a class="btn alt sm" target="_blank" href="{% url 'admin_verif_file' kind obj.pk 'selfie' %}">Ver selfie</a></div>
+    {% else %}<div><b>NUIT:</b> {{ obj.nuit }}</div><div><b>Morada:</b> {{ obj.address }}</div><a class="btn alt sm" target="_blank" href="{% url 'admin_verif_file' kind obj.pk 'business' %}">Ver alvará/NUIT</a>{% endif %}</div>
+  <div class="card stack"><h3>Fotos públicas</h3><div class="gallery">{% for m in media %}<img src="{% url 'media_file' m.pk %}" alt="" title="{{ m.get_moderation_state_display }}">{% empty %}<span class="muted">Sem fotos.</span>{% endfor %}</div></div>
+</div>
+<form class="card stack" method="post" action="{% url 'admin_verif_decide' kind obj.pk %}" style="margin-top:14px">{% csrf_token %}
+  <h3>Decisão</h3><div class="field"><label>Nota (obrigatória se não aprovar)</label><textarea name="note"></textarea></div>
+  <div class="row"><button class="btn ok" name="decision" value="approve">Aprovar</button><button class="btn alt" name="decision" value="more_info">Pedir mais informação</button><button class="btn bad" name="decision" value="reject">Rejeitar</button></div></form>
+{% endblock %}

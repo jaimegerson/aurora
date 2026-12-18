@@ -1,0 +1,19 @@
+{% load aurora %}
+<div class="pcard">
+  <a href="{% url 'provider_detail' p.pk %}" style="color:inherit;text-decoration:none">
+    {% if p.approved_photos %}<img class="ph" loading="lazy" src="{% url 'media_file' p.approved_photos.0.pk %}" alt="Foto de {{ p.display_name }}">{% else %}<div class="ph"></div>{% endif %}
+    <div class="meta">
+      <h3>{{ p.display_name }}{% if p.show_age %}, {{ p.age }}{% endif %}</h3>
+      <div class="small muted">{{ p.zone.name }}{% if p.city %}, {{ p.city.name }}{% endif %}</div>
+      <div class="row small" style="margin-top:.25rem">
+        {% if p.rating_count %}{% stars p.rating_avg %} <span class="muted">({{ p.rating_count }})</span>{% else %}<span class="badge">Nova</span>{% endif %}
+      </div>
+    </div>
+    <span class="tag row">
+      {% if p.verified %}<span class="badge ok">✓ Verificada</span>{% endif %}
+      {% if p.availability_status == 'busy' %}<span class="badge warn">Ocupada</span>{% endif %}
+    </span>
+  </a>
+  <form method="post" action="{% url 'favorite_toggle' %}">{% csrf_token %}<input type="hidden" name="type" value="provider"><input type="hidden" name="id" value="{{ p.pk }}">
+    <button class="fav" aria-label="Favorito">{% fav_mark favs 'provider' p.pk %}</button></form>
+</div>

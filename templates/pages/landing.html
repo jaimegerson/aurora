@@ -1,0 +1,20 @@
+{% extends 'base.html' %}{% block title %}{{ SITE_NAME }} — Maputo{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Encontros com respeito, segurança e transparência.</h1>
+  <p class="muted" style="font-size:1.1rem;max-width:560px">Plataforma para adultos em Maputo: perfis verificados, conversa só com consentimento mútuo e avaliações da experiência.</p>
+  <div class="row" style="margin-top:1rem">
+    {% if request.user.is_authenticated %}
+      <a class="btn" href="{% if request.user.type == 'admin' %}{% url 'admin_dashboard' %}{% else %}{% url 'feed' %}{% endif %}">Continuar</a>
+    {% else %}
+      <a class="btn" href="{% url 'register' %}">Criar conta</a><a class="btn alt" href="{% url 'login' %}">Entrar</a>
+    {% endif %}
+  </div>
+</section>
+<div class="cards" style="margin:24px 0">
+  <div class="card"><h3>Só adultos</h3><p class="muted">18+ confirmado em todas as contas. Tolerância zero para menores — conteúdo suspeito é bloqueado e investigado.</p></div>
+  <div class="card"><h3>Prestadoras verificadas</h3><p class="muted">Documento e selfie com prova de vida, revistos por pessoas. Fotos só aparecem depois de aprovadas.</p></div>
+  <div class="card"><h3>Consentimento sempre</h3><p class="muted">Ninguém recebe mensagens sem aceitar. Reservas só confirmam quando ambos aceitam.</p></div>
+  <div class="card"><h3>Ajuda em todos os ecrãs</h3><p class="muted">Botão de denúncia e linhas de apoio sempre visíveis, com prioridade máxima para coação e exploração.</p></div>
+</div>
+{% endblock %}

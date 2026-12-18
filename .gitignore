@@ -1,0 +1,13 @@
+# Nunca enviar dados, chaves ou ficheiros gerados
+db.sqlite3
+*.sqlite3
+private/
+aurora_private/
+staticfiles/
+tmp/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*.log

@@ -1,0 +1,13 @@
+{% extends 'base_admin.html' %}{% block content %}
+<h1>Configuração</h1>
+<div class="grid2">
+<div class="card stack"><h3>Cidades e zonas</h3>{% for c in cities %}{% if c.active %}<div><b>{{ c.name }}</b> <form style="display:inline" method="post" action="{% url 'admin_config_delete' 'city' c.pk %}">{% csrf_token %}<button class="btn alt sm">Desativar</button></form>
+  <div class="small muted">{% for z in c.zones.all %}{% if z.active %}{{ z.name }}{% if not forloop.last %} · {% endif %}{% endif %}{% endfor %}</div></div>{% endif %}{% endfor %}
+  <form class="row" method="post" action="{% url 'admin_config_store' 'city' %}">{% csrf_token %}<input name="name" placeholder="Nova cidade" required><button class="btn sm">+</button></form>
+  <form class="row" method="post" action="{% url 'admin_config_store' 'zone' %}">{% csrf_token %}<select name="city">{% for c in cities %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}</select><input name="name" placeholder="Nova zona" required><button class="btn sm">+</button></form></div>
+<div class="card stack"><h3>Serviços</h3><div class="chips">{% for s in services %}{% if s.active %}<span class="chip">{{ s.name }}</span>{% endif %}{% endfor %}</div>
+  <form class="row" method="post" action="{% url 'admin_config_store' 'service' %}">{% csrf_token %}<input name="name" placeholder="Novo serviço" required><button class="btn sm">+</button></form>
+  <h3>Comodidades</h3><div class="chips">{% for s in amenities %}{% if s.active %}<span class="chip">{{ s.name }}</span>{% endif %}{% endfor %}</div>
+  <form class="row" method="post" action="{% url 'admin_config_store' 'amenity' %}">{% csrf_token %}<input name="name" placeholder="Nova comodidade" required><button class="btn sm">+</button></form></div></div>
+<form class="card stack" style="margin-top:12px" method="post" action="{% url 'admin_config_params' %}">{% csrf_token %}<h3>Parâmetros</h3>{% for k, v in params %}<div class="field"><label>{{ k }}</label><input name="{{ k }}" value="{{ v|default:'' }}"></div>{% endfor %}<button class="btn">Guardar</button></form>
+{% endblock %}

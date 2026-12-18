@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block title %}Reservas{% endblock %}
+{% block content %}
+<h1 style="margin:16px 0 8px">Reservas</h1>
+<div class="stack">
+{% for b in bookings %}
+  <div class="card stack"><div class="small muted">{% if request.user.type == 'client' %}{{ b.provider.profile.display_name }}{% else %}{{ b.client.name }}{% endif %}</div>
+  {% include 'partials/booking_actions.html' with b=b %}
+  <a class="small" href="{% url 'conv_detail' b.conversation_id %}">Abrir conversa</a></div>
+{% empty %}<div class="card muted">Sem reservas.</div>{% endfor %}
+</div>
+{% endblock %}

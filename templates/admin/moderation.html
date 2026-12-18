@@ -1,0 +1,8 @@
+{% extends 'base_admin.html' %}{% block content %}
+<h1>Moderação de fotos</h1>
+<div class="modq">{% for m in items %}<div class="card stack"><img src="{% url 'media_file' m.pk %}" alt="">
+  <div class="small muted">{{ m.owner_kind }}: {{ m.owner_label }} · {{ m.created_at|timesince }}</div>
+  <form class="stack" method="post" action="{% url 'admin_moderation_decide' m.pk %}">{% csrf_token %}<input name="note" placeholder="Motivo (se recusar)" maxlength="200">
+    <div class="row"><button class="btn ok sm" name="decision" value="approved">Aprovar</button><button class="btn bad sm" name="decision" value="rejected">Recusar</button></div></form></div>
+{% empty %}<div class="card muted">Fila vazia.</div>{% endfor %}</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Registo{% endblock %}
+{% block content %}
+<form class="card stack" style="max-width:520px;margin:20px auto" method="post">
+  {% csrf_token %}
+  <h1>{% if type == 'client' %}Registo de cliente{% elif type == 'provider' %}Registo de prestadora{% else %}Registo de guest house{% endif %}</h1>
+  {% if errors %}<div class="flash err">{% for k, e in errors.items %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+
+  <div class="field"><label>{% if type == 'client' %}Nome ou alcunha{% elif type == 'provider' %}Nome de exibição{% else %}Nome do estabelecimento{% endif %}</label>
+    <input type="text" name="name" value="{{ data.name }}" required maxlength="80" autocomplete="nickname">
+    {% if type == 'provider' %}<div class="small muted">O seu nome real e documentos ficam privados, só para verificação.</div>{% endif %}</div>
+  {% if type == 'venue' %}<div class="field"><label>Nome do responsável</label><input type="text" name="responsible_name" value="{{ data.responsible_name }}" required></div>{% endif %}
+  {% if type == 'provider' %}<div class="field"><label>Data de nascimento</label><input type="date" name="birth_date" value="{{ data.birth_date }}" required><div class="small muted">Será validada na verificação com o seu documento.</div></div>{% endif %}
+  <div class="field"><label>Telemóvel</label><input type="tel" name="phone" inputmode="tel" value="{{ data.phone }}" placeholder="84 123 4567" required autocomplete="tel"><div class="small muted">Enviamos um código por SMS.</div></div>
+  <div class="field"><label>Email{% if type != 'client' %} (opcional){% endif %}</label><input type="email" name="email" value="{{ data.email }}" {% if type == 'client' %}required{% endif %} autocomplete="email"></div>
+
+  <label class="check"><input type="checkbox" name="age_confirm" value="1" required> <span>Confirmo que tenho 18 anos ou mais.</span></label>
+  {% if type == 'provider' %}<label class="check"><input type="checkbox" name="self_registration" value="1" required> <span>Estou a criar este perfil por minha própria vontade. Ninguém me obrigou nem registou por mim.</span></label>{% endif %}
+  <label class="check"><input type="checkbox" name="terms" value="1" required> <span>Li e aceito os <a href="{% url 'legal_terms' %}" target="_blank">termos</a> e o <a href="{% url 'legal_conduct' %}" target="_blank">código de conduta</a>.</span></label>
+  <button class="btn block">Continuar</button>
+  <p class="center small">Já tem conta? <a href="{% url 'login' %}">Entrar</a></p>
+</form>
+{% endblock %}

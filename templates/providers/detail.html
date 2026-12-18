@@ -1,0 +1,32 @@
+{% extends 'base.html' %}{% load aurora %}{% block title %}{{ p.display_name }}{% endblock %}
+{% block content %}
+<div class="stack" style="max-width:820px;margin:16px auto">
+  <div class="row between"><a class="btn alt sm" href="javascript:history.back()">‹ Voltar</a>
+    <div class="row small"><a class="muted" href="{% url 'help' %}?target_type=user&target_id={{ p.user_id }}">Denunciar</a>
+    {% if not own %}<form method="post" action="{% url 'favorite_toggle' %}">{% csrf_token %}<input type="hidden" name="type" value="provider"><input type="hidden" name="id" value="{{ p.pk }}"><button class="btn alt sm">{% if is_fav %}♥ Guardada{% else %}♡ Guardar{% endif %}</button></form>{% endif %}</div></div>
+  <div class="gallery">{% for m in p.approved_photos %}<img src="{% url 'media_file' m.pk %}" alt="Foto {{ forloop.counter }} de {{ p.display_name }}" loading="lazy">{% endfor %}</div>
+  <div class="card stack">
+    <div class="row between"><h1 style="margin:0">{{ p.display_name }}{% if p.show_age %}, {{ p.age }}{% endif %}</h1>
+      <div class="row">{% if p.verified %}<span class="badge ok">✓ Verificada</span>{% endif %}<span class="badge {% if p.availability_status == 'available' %}ok{% else %}warn{% endif %}">{% if p.availability_status == 'available' %}Disponível{% else %}Ocupada{% endif %}</span></div></div>
+    <div class="muted">{{ p.zone.name }}, {{ p.city.name }}{% if p.height_cm %} · {{ p.height_cm }} cm{% endif %}</div>
+    {% if p.rating_count %}<div>{% stars p.rating_avg %} <b>{{ p.rating_avg|floatformat:1 }}</b> <span class="muted">({{ p.rating_count }} avaliações)</span></div>{% endif %}
+    {% if p.bio %}<p>{{ p.bio|linebreaksbr }}</p>{% endif %}
+    {% if p.language_list %}<div class="chips">{% for l in p.language_list %}<span class="chip">{{ l }}</span>{% endfor %}</div>{% endif %}
+    {% if p.services.all %}<div><b class="small">Serviços</b><div class="chips">{% for s in p.services.all %}<span class="chip">{{ s.name }}</span>{% endfor %}</div></div>{% endif %}
+    {% if p.limits %}<div><b class="small">Limites</b><p class="muted" style="margin:.2rem 0">{{ p.limits }}</p></div>{% endif %}
+    {% if avail %}<div><b class="small">Horários</b><ul class="small" style="margin:.3rem 0;padding-left:1.1rem">{% for a in avail %}<li>{{ a.weekday|weekday_name }} {{ a.start|time:"H:i" }}–{{ a.end|time:"H:i" }}</li>{% endfor %}</ul></div>{% endif %}
+  </div>
+  {% if request.user.type == 'client' and not own %}
+    {% if conversation %}<a class="btn" href="{% url 'conv_detail' conversation.pk %}">Abrir conversa</a>
+    {% elif can_contact %}
+      <form class="card stack" method="post" action="{% url 'conv_start' %}">{% csrf_token %}<input type="hidden" name="profile_id" value="{{ p.pk }}">
+        <h3>Pedir conversa</h3><textarea name="body" maxlength="1000" required placeholder="Apresente-se com respeito. Ela decide se aceita."></textarea><button class="btn">Enviar pedido</button></form>
+    {% else %}<div class="card muted">Esta prestadora só aceita contacto de clientes verificados.</div>{% endif %}
+  {% endif %}
+  <div class="card stack"><h3>Avaliações</h3>
+    {% if criteria %}<div class="grid2">{% for label, avg in criteria %}<div class="small">{{ label }} {% stars avg %}</div>{% endfor %}</div>{% endif %}
+    {% for r in reviews %}<div class="card" style="box-shadow:none"><div class="row between">{% stars r.stars %}<span class="small muted">{{ r.created_at|date:"d/m/Y" }}</span></div>
+      {% if r.comment %}<p style="margin:.3rem 0">{{ r.comment }}</p>{% endif %}{% if r.reply %}<p class="small muted" style="margin:.3rem 0"><b>Resposta:</b> {{ r.reply }}</p>{% endif %}</div>
+    {% empty %}<p class="muted">Ainda sem avaliações.</p>{% endfor %}</div>
+</div></div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends 'base_admin.html' %}{% block content %}
+<h1>Avaliações a rever</h1>
+{% for r in items %}<div class="card stack" style="margin-bottom:10px"><div class="row between"><b>{{ r.stars }} ★ → {% if r.provider %}{{ r.provider.display_name }}{% else %}{{ r.venue.name }}{% endif %}</b><span class="badge">{{ r.get_status_display }}</span></div>
+  <p style="margin:0">{{ r.comment }}</p>{% if r.contest_reason %}<p class="small muted"><b>Contestação:</b> {{ r.contest_reason }}</p>{% endif %}
+  <form class="row" method="post" action="{% url 'admin_reviews_act' r.pk %}">{% csrf_token %}<button class="btn ok sm" name="action" value="publish">Publicar</button><button class="btn bad sm" name="action" value="remove">Remover</button>{% if r.contest_reason %}<button class="btn alt sm" name="action" value="keep">Manter</button>{% endif %}</form></div>
+{% empty %}<div class="card muted">Nada para rever.</div>{% endfor %}{% endblock %}

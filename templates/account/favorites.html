@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block title %}Favoritos{% endblock %}
+{% block content %}
+<h1 style="margin:16px 0 8px">Favoritos</h1>
+<div class="cards">{% for p in providers %}{% include 'partials/provider_card.html' %}{% endfor %}{% for v in venues %}{% include 'partials/venue_card.html' %}{% endfor %}</div>
+{% if not providers and not venues %}<div class="card muted">Ainda não guardou favoritos.</div>{% endif %}
+{% endblock %}

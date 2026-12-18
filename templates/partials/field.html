@@ -1,0 +1,9 @@
+{% if f.field.widget.allow_multiple_selected %}
+  <div class="field"><label>{{ f.label }}</label><div class="chips chk">{{ f }}</div></div>
+{% elif f.field.widget.input_type == 'checkbox' %}
+  <label class="check" style="margin-bottom:.8rem">{{ f }} <span>{{ f.label }}</span></label>
+{% else %}
+  <div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}
+    {% if f.help_text %}<div class="small muted">{{ f.help_text }}</div>{% endif %}</div>
+{% endif %}
+{% for e in f.errors %}<div class="err-text">{{ e }}</div>{% endfor %}

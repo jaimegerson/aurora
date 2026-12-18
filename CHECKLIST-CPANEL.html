@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checklist de instalação da Aurora no cPanel</title>
+<style>
+:root{--bg:#faf7f5;--card:#fff;--ink:#1d1a22;--mut:#6b6573;--br:#5a2a86;--ok:#1d7a4d;--warn:#b45309;--bad:#b3261e;--line:#e6e0ea}
+@media (prefers-color-scheme:dark){:root{--bg:#17141b;--card:#201c27;--ink:#f1edf5;--mut:#a79fb2;--br:#c9a6ee;--ok:#5fd09a;--warn:#f0b35f;--bad:#ff8a80;--line:#352f3e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:820px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:1.7rem;margin:.2rem 0}h2{font-size:1.25rem;margin:0 0 .6rem;color:var(--br)}h3{font-size:1rem;margin:1rem 0 .3rem}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.muted{color:var(--mut)}.box{border-left:4px solid var(--br);background:color-mix(in srgb,var(--br) 8%,transparent);padding:10px 12px;border-radius:8px;margin:10px 0}
+.box.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}.box.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+label.st{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}label.st:first-of-type{border-top:0}
+label.st input{margin-top:.3rem;width:20px;height:20px;flex:none}label.st span{flex:1}
+code,pre{font:.9rem ui-monospace,Consolas,monospace;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:6px}code{padding:1px 5px}pre{padding:10px 12px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:.4rem 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem}td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:color-mix(in srgb,var(--br) 8%,transparent)}
+.prog{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5;font-size:.9rem}.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
+@media print{.prog{display:none}.sec{break-inside:avoid}}
+</style></head><body><div class="wrap">
+<div class="prog"><div class="bar"><i id="b"></i></div><span id="t" class="muted">0 passos feitos</span></div>
+<h1>Instalar a Aurora no cPanel — guia passo a passo</h1>
+<p class="muted">Feito para quem nunca usou o cPanel. Siga os blocos pela ordem e marque cada passo. O progresso fica guardado neste navegador. Tempo estimado: 1 a 2 horas.</p>
+
+<div class="box"><b>Antes de começar, tenha à mão:</b> o ficheiro <code>aurora-django.zip</code>, o acesso ao cPanel (utilizador e palavra-passe do alojamento) e um gestor de palavras-passe ou um caderno para guardar as chaves que vai gerar.</div>
+
+<div class="sec"><h2>Palavras que vai ver</h2>
+<table><tr><th>Termo</th><th>O que é, em simples</th></tr>
+<tr><td>cPanel</td><td>O painel de controlo do seu alojamento (hosting). Daqui gere ficheiros, domínios e aplicações.</td></tr>
+<tr><td>Administrador de ficheiros</td><td>O "Explorador do Windows" dentro do cPanel. Serve para carregar e mover ficheiros.</td></tr>
+<tr><td>Subdomínio</td><td>Um endereço novo dentro do seu domínio, por exemplo <code>aurora.dyteffes.co.za</code>.</td></tr>
+<tr><td>Terminal</td><td>Uma janela preta onde escreve comandos. Não precisa de saber programar: só copiar e colar.</td></tr>
+<tr><td>Variável de ambiente</td><td>Uma definição secreta (como uma chave) que a aplicação lê ao arrancar. Não fica nos ficheiros.</td></tr>
+<tr><td>Restart</td><td>Reiniciar a aplicação para ela ler as mudanças. Faça sempre depois de alterar ficheiros ou variáveis.</td></tr></table></div>
+
+<div class="sec"><h2>Bloco 1 · Confirmar que o alojamento serve</h2>
+<label class="st"><input type="checkbox"><span>Entre no cPanel (o endereço e os dados vêm do email do seu alojamento).</span></label>
+<label class="st"><input type="checkbox"><span>Na caixa de pesquisa do topo escreva <b>Python</b>. Tem de aparecer <b>Setup Python App</b> (Configurar aplicação Python).<div class="box warn">Se não aparecer, o seu plano não corre Django. Peça ao suporte: <i>"Preciso de activar o Setup Python App (CloudLinux Passenger) na minha conta."</i> Sem isto não avance.</div></span></label>
+<label class="st"><input type="checkbox"><span>Pesquise <b>Terminal</b>. Se aparecer, óptimo. Se não aparecer, peça ao suporte para activar o acesso Terminal/SSH.</span></label>
+<label class="st"><input type="checkbox"><span>Pesquise <b>Subdomínios</b> (ou "Domínios"). Confirme que consegue criar um.</span></label>
+</div>
+
+<div class="sec"><h2>Bloco 2 · Criar o endereço (subdomínio) e o certificado</h2>
+<label class="st"><input type="checkbox"><span>Abra <b>Domínios</b> → <b>Criar um novo domínio</b>. Escreva o subdomínio, por exemplo <code>aurora.dyteffes.co.za</code>.</span></label>
+<label class="st"><input type="checkbox"><span>Desmarque a opção "Share document root" (partilhar pasta raiz) se aparecer. Deixe a pasta sugerida e clique em <b>Submeter</b>.</span></label>
+<label class="st"><input type="checkbox"><span>Anote o endereço final: <code>https://aurora.dyteffes.co.za</code>. Vai usá-lo várias vezes.</span></label>
+<label class="st"><input type="checkbox"><span>Abra <b>SSL/TLS Status</b> → seleccione o subdomínio → <b>Run AutoSSL</b>. Espere alguns minutos até aparecer um cadeado verde. O site tem de abrir com <code>https://</code>.</span></label>
+</div>
+
+<div class="sec"><h2>Bloco 3 · Carregar o projecto</h2>
+<div class="box">O cPanel tem uma pasta pública (<code>public_html</code>) que qualquer pessoa na internet pode ver. <b>Nunca</b> ponha o projecto nem os documentos lá. Use pastas na raiz da conta, ao lado de <code>public_html</code>.</div>
+<label class="st"><input type="checkbox"><span>Abra o <b>Administrador de ficheiros</b>. Na coluna esquerda, clique na casa (a sua pasta pessoal, tipo <code>/home/zbkezlzv</code>).</span></label>
+<label class="st"><input type="checkbox"><span>Clique em <b>+ Folder</b> e crie a pasta <code>aurora_app</code>.</span></label>
+<label class="st"><input type="checkbox"><span>Clique em <b>+ Folder</b> outra vez e crie <code>aurora_private</code> (aqui ficarão os documentos de identidade cifrados).</span></label>
+<label class="st"><input type="checkbox"><span>Entre na pasta <code>aurora_app</code> (duplo clique) → botão <b>Carregar</b> (Upload) → escolha <code>aurora-django.zip</code> e espere chegar a 100%.</span></label>
+<label class="st"><input type="checkbox"><span>Volte ao gestor de ficheiros, clique com o botão direito no zip → <b>Extract</b> → confirme.</span></label>
+<label class="st"><input type="checkbox"><span>Abra a pasta extraída. Se vir uma pasta <code>aurora_django</code> dentro de <code>aurora_app</code>, entre nela, seleccione tudo (<b>Select All</b>) → <b>Move</b> → escreva <code>/aurora_app</code> → Mover. Depois apague a pasta vazia e o zip.</span></label>
+<label class="st"><input type="checkbox"><span><b>Verificação:</b> dentro de <code>aurora_app</code> tem de ver directamente <code>manage.py</code>, <code>requirements.txt</code>, <code>passenger_wsgi.py</code> e as pastas <code>accounts</code>, <code>config</code>, <code>core</code>, <code>templates</code>, <code>static</code>.</span></label>
+<label class="st"><input type="checkbox"><span>Se não vir ficheiros que começam por ponto (como <code>.env</code>), clique em <b>Settings</b> (canto superior direito) → marque "Show Hidden Files". Não é obrigatório.</span></label>
+</div>
+
+<div class="sec"><h2>Bloco 4 · Criar a aplicação Python</h2>
+<label class="st"><input type="checkbox"><span>No cPanel abra <b>Setup Python App</b> → <b>Create Application</b>.</span></label>
+<label class="st"><input type="checkbox"><span>Preencha:
+<table><tr><td>Python version</td><td>3.11 (ou a mais recente da lista)</td></tr>
+<tr><td>Application root</td><td><code>aurora_app</code></td></tr>
+<tr><td>Application URL</td><td>escolha o subdomínio <code>aurora.dyteffes.co.za</code> (deixe o campo final vazio)</td></tr>
+<tr><td>Application startup file</td><td><code>passenger_wsgi.py</code></td></tr>
+<tr><td>Application Entry point</td><td><code>application</code></td></tr></table></span></label>
+<label class="st"><input type="checkbox"><span>Clique em <b>Create</b>. Fica uma página com a aplicação. No topo há uma linha a começar por <code>source /home/…/activate</code>. <b>Copie essa linha</b> (é o comando de entrada no ambiente virtual; vai usá-la no Terminal).</span></label>
+<label class="st"><input type="checkbox"><span>Na secção <b>Configuration files</b>, ao lado de "Add" escreva <code>requirements.txt</code> e confirme. Depois clique em <b>Run Pip Install</b> e espere a mensagem de sucesso (pode demorar 2 a 5 minutos).</span></label>
+<div class="box warn">Se der erro de transferência a meio (como "Exception" no pip), clique de novo em Run Pip Install. É falha de rede, não do projecto.</div>
+</div>
+
+<div class="sec"><h2>Bloco 5 · Gerar as chaves secretas</h2>
+<label class="st"><input type="checkbox"><span>Abra o <b>Terminal</b> do cPanel. Cole a linha <code>source …/activate</code> que copiou no bloco 4 e prima Enter. O início da linha passa a mostrar <code>(aurora/app:3.11)</code>.</span></label>
+<label class="st"><input type="checkbox"><span>Entre na pasta do projecto:<pre>cd ~/aurora_app</pre></span></label>
+<label class="st"><input type="checkbox"><span>Gere as chaves:<pre>python manage.py gerar_chaves</pre>Aparecem 3 linhas com valores longos: <code>AURORA_SECRET_KEY</code>, <code>AURORA_FILE_KEY</code> e uma sugestão de <code>ADMIN_PASSWORD</code>.</span></label>
+<label class="st"><input type="checkbox"><span><b>Guarde as 3 linhas num sítio seguro</b> (gestor de palavras-passe, ou escreva num caderno). Copie com o rato; para colar no Terminal use Ctrl+Shift+V.</span></label>
+<div class="box bad"><b>Importante:</b> a <code>AURORA_FILE_KEY</code> cifra os documentos de identidade. Se a perder, esses documentos ficam impossíveis de abrir. Não a gere de novo depois de haver utilizadores.</div>
+</div>
+
+<div class="sec"><h2>Bloco 6 · Variáveis de ambiente</h2>
+<p class="muted">Em <b>Setup Python App</b>, abra a sua aplicação (lápis) → secção <b>Environment variables</b> → <b>Add Variable</b>. Para cada linha da tabela, escreva o nome e o valor, e clique em <b>Done/Save</b>. Os nomes têm de estar exactamente iguais.</p>
+<table><tr><th>Nome</th><th>Valor</th></tr>
+<tr><td><code>AURORA_DEBUG</code></td><td><code>0</code></td></tr>
+<tr><td><code>AURORA_SECRET_KEY</code></td><td>o valor gerado no bloco 5</td></tr>
+<tr><td><code>AURORA_FILE_KEY</code></td><td>o valor gerado no bloco 5</td></tr>
+<tr><td><code>AURORA_ALLOWED_HOSTS</code></td><td><code>aurora.dyteffes.co.za</code></td></tr>
+<tr><td><code>AURORA_CSRF_ORIGINS</code></td><td><code>https://aurora.dyteffes.co.za</code></td></tr>
+<tr><td><code>AURORA_PRIVATE_ROOT</code></td><td><code>/home/zbkezlzv/aurora_private</code> (troque pelo seu utilizador)</td></tr>
+<tr><td><code>AURORA_NAME</code></td><td>o nome da plataforma, ex.: <code>Aurora</code></td></tr>
+<tr><td><code>ADMIN_EMAIL</code></td><td>o seu email real</td></tr>
+<tr><td><code>ADMIN_PASSWORD</code></td><td>palavra-passe forte (a sugerida ou a sua)</td></tr>
+<tr><td><code>ADMIN_PHONE</code></td><td>o seu telemóvel: <code>+2588XXXXXXXX</code> (recebe o código 2FA)</td></tr>
+<tr><td><code>AURORA_SMS_DRIVER</code></td><td><code>android</code> (ver bloco 9)</td></tr>
+<tr><td><code>SMSGATE_USER</code> / <code>SMSGATE_PASS</code></td><td>os dados da app SMS Gateway no telemóvel (bloco 9)</td></tr></table>
+<label class="st"><input type="checkbox"><span>Todas as variáveis acima estão criadas e gravadas, sem espaços antes ou depois dos valores.</span></label>
+<label class="st"><input type="checkbox"><span>Clique em <b>Restart</b> na aplicação.</span></label>
+<div class="box warn">As variáveis só se aplicam ao site depois do Restart. No Terminal, as variáveis também estão disponíveis desde que tenha entrado com o comando <code>source …/activate</code> da aplicação.</div>
+</div>
+
+<div class="sec"><h2>Bloco 7 · Preparar a base de dados e os ficheiros</h2>
+<label class="st"><input type="checkbox"><span>No Terminal (com o ambiente activado, dentro de <code>~/aurora_app</code>), corra um comando de cada vez e espere terminar:
+<pre>python manage.py migrate</pre><pre>python manage.py seed</pre><pre>python manage.py collectstatic --noinput</pre><pre>python manage.py check --deploy</pre>
+<b>Não corra</b> <code>seed_demo</code> em produção: cria contas de demonstração.</span></label>
+<label class="st"><input type="checkbox"><span><code>migrate</code> mostrou várias linhas "OK" e terminou sem erro vermelho.</span></label>
+<label class="st"><input type="checkbox"><span><code>seed</code> terminou com "Dados de referência prontos."</span></label>
+<label class="st"><input type="checkbox"><span><code>collectstatic</code> informou que copiou ficheiros.</span></label>
+<label class="st"><input type="checkbox"><span>Volte ao Setup Python App e clique em <b>Restart</b>.</span></label>
+</div>
+
+<div class="sec"><h2>Bloco 8 · Primeiro acesso e palavra-passe</h2>
+<label class="st"><input type="checkbox"><span>Abra <code>https://aurora.dyteffes.co.za</code>. Deve aparecer a página inicial com o cadeado verde.</span></label>
+<label class="st"><input type="checkbox"><span>Abra <code>https://aurora.dyteffes.co.za/admin/login/</code>. Entre com o <code>ADMIN_EMAIL</code> e o <code>ADMIN_PASSWORD</code> do bloco 6. O código 2FA chega por SMS (depois do bloco 9). <b>Até o SMS estar ligado, não consegue entrar</b>; faça o bloco 9 já.</span></label>
+<label class="st"><input type="checkbox"><span>A palavra-passe provisória <code>ChangeMe-Now-123</code> <b>não</b> deve funcionar. Se funcionar, troque-a com:<pre>python manage.py changepassword +2588XXXXXXXX</pre>(o telemóvel do admin).</span></label>
+</div>
+
+<div class="sec"><h2>Bloco 9 · SMS pelo seu telemóvel</h2>
+<div class="box warn">O telemóvel (Android) tem de estar sempre ligado, com internet, saldo de SMS e carregador. Se desligar, ninguém recebe o código de login. Use um cartão SIM dedicado.</div>
+<label class="st"><input type="checkbox"><span>No telemóvel, instale a app <b>SMS Gateway for Android</b> (sms-gate.app) e dê a permissão de SMS.</span></label>
+<label class="st"><input type="checkbox"><span>Na app, active <b>Cloud Server</b> → <b>Start Service</b> → confirme o registo. Anote o <b>username</b> e a <b>password</b> que a app mostra.</span></label>
+<label class="st"><input type="checkbox"><span>Nas definições do Android, desactive a optimização de bateria para esta app.</span></label>
+<label class="st"><input type="checkbox"><span>No cPanel, preencha as variáveis <code>AURORA_SMS_DRIVER=android</code>, <code>SMSGATE_USER</code> e <code>SMSGATE_PASS</code> (bloco 6) e clique em <b>Restart</b>.</span></label>
+<label class="st"><input type="checkbox"><span>Teste no Terminal:<pre>python manage.py sms_test +2588XXXXXXXX</pre>Use outro número seu. Resultado esperado: "Pedido aceite pelo fornecedor" e o SMS chega.</span></label>
+<table><tr><th>Se aparecer…</th><th>Faça</th></tr>
+<tr><td>HTTP 401</td><td>Utilizador ou palavra-passe errados. Copie-os de novo da app e faça Restart.</td></tr>
+<tr><td>HTTP 403</td><td>Confirme que usou o ficheiro <code>sms.py</code> mais recente (do zip final). Se persistir, o serviço pode estar a recusar o IP do alojamento: considere outro gateway.</td></tr>
+<tr><td>Sem ligação / timeout</td><td>Peça ao suporte para permitir ligações HTTPS de saída (porta 443) para <code>api.sms-gate.app</code>.</td></tr>
+<tr><td>"Aceite" mas nada chega</td><td>No telemóvel: serviço iniciado, internet ligada, bateria sem restrições.</td></tr></table>
+</div>
+
+<div class="box">Em vez do bloco 9 pode usar o <b>SMS próprio</b> (recomendado, mais rápido e sem terceiros): defina <code>AURORA_SMS_DRIVER=outbox</code> e siga o ficheiro <code>GUIA-TELEMOVEL-SMS.html</code>.</div>
+
+<div class="sec"><h2>Bloco 10 · Configurar a plataforma (no painel de administração)</h2>
+<label class="st"><input type="checkbox"><span><b>Administradores:</b> crie contas pessoais para a equipa (moderador, verificador, suporte, financeiro). Use a conta de super-admin só para configuração.</span></label>
+<label class="st"><input type="checkbox"><span><b>Conteúdo → Contactos de apoio:</b> confirme o 116 e acrescente polícia, apoio à mulher e linhas contra o tráfico (números verificados por si).</span></label>
+<label class="st"><input type="checkbox"><span><b>Conteúdo → Textos legais:</b> os textos são <b>rascunho</b>. Peça a um advogado que os reveja antes de abrir ao público.</span></label>
+<label class="st"><input type="checkbox"><span><b>Configuração:</b> reveja cidades, zonas, serviços e comodidades.</span></label>
+<label class="st"><input type="checkbox"><span><b>Financeiro:</b> confirme que a cobrança está <b>Desligada</b> (é o estado inicial).</span></label>
+</div>
+
+<div class="sec"><h2>Bloco 11 · Teste completo antes de abrir</h2>
+<p class="muted">Faça no telemóvel e no computador, com números reais seus.</p>
+<label class="st"><input type="checkbox"><span>Registar um <b>cliente</b>: chega o SMS, o código entra, aparece o ecrã inicial.</span></label>
+<label class="st"><input type="checkbox"><span>Registar uma <b>prestadora</b> de teste (maior de 18): preencher o perfil, enviar 2 fotos e os documentos de verificação.</span></label>
+<label class="st"><input type="checkbox"><span>No admin: aprovar as fotos (Moderação) e a verificação. Confirme que o perfil aparece na pesquisa do cliente.</span></label>
+<label class="st"><input type="checkbox"><span>Como cliente: pedir conversa; como prestadora: aceitar; trocar mensagens; propor e aceitar uma reserva.</span></label>
+<label class="st"><input type="checkbox"><span>Testar o botão vermelho <b>Ajuda</b> e enviar uma denúncia; confirme que aparece em Denúncias no admin.</span></label>
+<label class="st"><input type="checkbox"><span>Abrir o site no telemóvel: o menu inferior aparece e nada fica cortado.</span></label>
+<label class="st"><input type="checkbox"><span>Apagar as contas de teste (cada utilizador pode apagar a sua em Conta → Apagar conta).</span></label>
+</div>
+
+<div class="sec"><h2>Bloco 12 · Segurança e manutenção</h2>
+<label class="st"><input type="checkbox"><span><b>Cópias de segurança:</b> no cPanel abra <b>Backup</b> (ou JetBackup) e active cópias automáticas. Têm de incluir a pasta <code>aurora_private</code> e o ficheiro <code>db.sqlite3</code> dentro de <code>aurora_app</code>.</span></label>
+<label class="st"><input type="checkbox"><span><b>Tarefa diária:</b> cPanel → <b>Cron Jobs</b> → "Once per day" → comando (troque o utilizador e a versão se for diferente):
+<pre>/home/zbkezlzv/virtualenv/aurora_app/3.11/bin/python /home/zbkezlzv/aurora_app/manage.py billing_tick</pre></span></label>
+<label class="st"><input type="checkbox"><span>Confirme em <b>Pastas privadas</b>/Administrador de ficheiros que <code>aurora_private</code> e <code>aurora_app</code> <b>não</b> estão dentro de <code>public_html</code>.</span></label>
+<label class="st"><input type="checkbox"><span>Guarde as chaves (bloco 5) em dois sítios seguros.</span></label>
+<label class="st"><input type="checkbox"><span>Uma vez por semana: Administração → Auditoria deve mostrar "Integridade da cadeia verificada ✓".</span></label>
+<label class="st"><input type="checkbox"><span><b>Base de dados:</b> o SQLite serve para começar. Quando tiver muitos utilizadores, peça ao suporte uma base MySQL/PostgreSQL e adapte (peça-me ajuda).</span></label>
+</div>
+
+<div class="sec"><h2>Quando algo corre mal</h2>
+<table><tr><th>Sintoma</th><th>Causa provável e solução</th></tr>
+<tr><td>Página de erro "Incomplete response" ou erro 500</td><td>Uma variável em falta ou mal escrita. Veja Setup Python App → ficheiro de log, ou cPanel → <b>Errors</b>. Corrija e faça Restart.</td></tr>
+<tr><td><code>DisallowedHost</code></td><td><code>AURORA_ALLOWED_HOSTS</code> não tem o seu subdomínio exacto.</td></tr>
+<tr><td>"CSRF verification failed" ao enviar formulários</td><td><code>AURORA_CSRF_ORIGINS</code> tem de ser <code>https://</code> + o subdomínio, sem barra no fim.</td></tr>
+<tr><td>Site sem estilo (texto sem cores)</td><td>Falta correr <code>collectstatic</code> e fazer Restart.</td></tr>
+<tr><td>Redirecciona sem parar</td><td>O SSL do subdomínio ainda não está activo. Repita o bloco 2.</td></tr>
+<tr><td>Fotos de documentos não abrem</td><td><code>AURORA_PRIVATE_ROOT</code> errado ou sem permissão de escrita. Confirme o caminho exacto da pasta.</td></tr>
+<tr><td><code>Unknown command</code> no Terminal</td><td>Falta entrar no ambiente (<code>source …/activate</code>) ou o ficheiro não foi carregado na pasta certa.</td></tr>
+<tr><td>Alterei um ficheiro e nada mudou</td><td>Faça <b>Restart</b> da aplicação.</td></tr></table>
+<div class="box">Se pedir ajuda, envie: a mensagem de erro completa (a última linha do Terminal), o bloco em que está e uma captura do ecrã. <b>Nunca</b> partilhe as chaves nem as palavras-passe.</div>
+</div>
+</div>
+<script>
+const k='aurora-cpanel-checklist',cb=[...document.querySelectorAll('input[type=checkbox]')];
+let st={};try{st=JSON.parse(localStorage.getItem(k)||'{}')}catch(e){}
+cb.forEach((c,i)=>{c.checked=!!st[i];c.addEventListener('change',()=>{st[i]=c.checked;try{localStorage.setItem(k,JSON.stringify(st))}catch(e){}up()})});
+function up(){const n=cb.filter(c=>c.checked).length;document.getElementById('b').style.width=(100*n/cb.length)+'%';document.getElementById('t').textContent=n+' de '+cb.length+' passos feitos'}up();
+</script></body></html>

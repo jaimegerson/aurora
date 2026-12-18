@@ -1,0 +1,46 @@
+{% extends 'base.html' %}{% block title %}Conversa{% endblock %}
+{% block content %}
+<div style="margin:12px 0" class="row between">
+  <div class="row"><a href="{% url 'conv_list' %}" class="btn alt sm">‹</a><b>{{ label }}</b></div>
+  <div class="row small"><a class="muted" href="{% url 'help' %}?target_type=user&target_id={{ other.pk }}">Denunciar</a>
+    <form method="post" action="{% url 'block' other.pk %}" data-confirm="Bloquear este utilizador?">{% csrf_token %}<button class="btn alt sm">Bloquear</button></form></div>
+</div>
+
+{% if c.status == 'requested' and not is_client %}
+<div class="card stack"><b>Novo pedido de conversa</b><p class="muted" style="margin:0">Só aceita se quiser. Se recusar, o cliente é informado.</p>
+  <div class="row"><form method="post" action="{% url 'conv_accept' c.pk %}">{% csrf_token %}<button class="btn ok">Aceitar</button></form>
+  <form method="post" action="{% url 'conv_decline' c.pk %}">{% csrf_token %}<button class="btn alt">Recusar</button></form></div></div>
+{% endif %}
+{% if c.status == 'requested' and is_client %}<div class="flash dev">A aguardar que a prestadora aceite a conversa.</div>{% endif %}
+
+<div class="chat" style="margin-top:10px">
+  <div class="msgs" id="msgs" data-poll="{% url 'conv_poll' c.pk %}" data-last="{{ last_id }}">
+    {% for m in messages_list %}<div class="bubble {% if m.system %}sys{% elif m.sender_id == request.user.pk %}me{% endif %}">{{ m.body }}{% if not m.system %}<time>{{ m.created_at|date:"H:i" }}</time>{% endif %}</div>{% endfor %}
+  </div>
+  {% if c.status == 'accepted' %}
+  <form class="composer" id="composer" method="post" action="{% url 'conv_send' c.pk %}">{% csrf_token %}
+    <textarea name="body" maxlength="1000" placeholder="Escreva uma mensagem…" required rows="1"></textarea><button class="btn">Enviar</button></form>
+  {% endif %}
+</div>
+
+{% if c.status == 'accepted' %}
+<div class="stack" style="margin:16px 0">
+  {% if not is_client and not c.contact_shared %}
+    <form method="post" action="{% url 'conv_share' c.pk %}" data-confirm="Partilhar o seu contacto externo com este cliente?">{% csrf_token %}<button class="btn alt">Partilhar o meu contacto</button></form>
+  {% endif %}
+  {% if is_client and c.contact_shared and other.profile.contact_phone %}<div class="card"><b>Contacto partilhado:</b> {{ other.profile.contact_phone }}</div>{% endif %}
+  <div class="card stack">
+    <h3>Reservas</h3>
+    {% for b in bookings %}{% include 'partials/booking_actions.html' with b=b %}{% endfor %}
+    <details><summary class="btn alt sm">+ Propor reserva</summary>
+      <form method="post" action="{% url 'booking_create' c.pk %}" class="stack" style="margin-top:.8rem">{% csrf_token %}
+        <div class="field"><label>Data e hora</label><input type="datetime-local" name="starts_at" min="{{ min_dt }}" required></div>
+        <div class="field"><label>Zona / ponto de encontro</label><input type="text" name="zone_note" maxlength="160" placeholder="Ex.: Polana Cimento"></div>
+        <div class="field"><label>Guest house (opcional)</label><select name="venue_id"><option value="">Sem guest house</option>{% for v in venues %}<option value="{{ v.pk }}">{{ v.name }} — {{ v.price_mzn }} MT</option>{% endfor %}</select></div>
+        <p class="small muted">A reserva só fica confirmada quando ambos aceitam. O pagamento do serviço é combinado entre as partes e não passa pela plataforma.</p>
+        <button class="btn">Enviar proposta</button>
+      </form></details>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

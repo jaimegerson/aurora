@@ -1,0 +1,8 @@
+---
+# Executado pelo cPanel (Git Version Control → Deploy HEAD Commit).
+# Troque zbkezlzv pelo seu utilizador cPanel se for outro.
+deployment:
+  tasks:
+    - /bin/mkdir -p /home/zbkezlzv/aurora_app
+    - /bin/tar --exclude=.git -cf - . | /bin/tar -xf - -C /home/zbkezlzv/aurora_app
+    - /bin/bash /home/zbkezlzv/aurora_app/deploy.sh

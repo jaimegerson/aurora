@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% load aurora %}{% block title %}Planos{% endblock %}
+{% block content %}
+<div class="stack" style="max-width:760px;margin:16px auto">
+  <h1>Planos e créditos</h1>
+  {% if not billing_on %}<div class="flash dev">Período gratuito: todas as funcionalidades estão disponíveis sem custo. Será avisado com antecedência antes de qualquer cobrança.</div>{% endif %}
+  {% if sub %}<div class="card"><b>Subscrição:</b> {{ sub.plan.name }} <span class="badge">{{ sub.get_state_display }}</span> {% if sub.ends_at %}<span class="small muted">até {{ sub.ends_at|date:"d/m/Y" }}</span>{% endif %}</div>{% endif %}
+  <div class="card"><b>Créditos:</b> {{ wallet.balance|default:0 }}</div>
+  <div class="cards">{% for p in plans %}<div class="card stack"><h3>{{ p.name }}</h3><b>{{ p.price_mzn|mzn }} MT / {{ p.period_days }} dias</b>
+    <ul class="small muted" style="padding-left:1.1rem;margin:0">{% for e in p.entitlements.all %}<li>{{ e.feature }}{% if e.limit %}: {{ e.limit }}{% endif %}</li>{% endfor %}</ul></div>{% empty %}<div class="card muted">Sem planos publicados.</div>{% endfor %}</div>
+  <form class="card row" method="post" action="{% url 'coupon' %}">{% csrf_token %}<input name="code" placeholder="Código de cupão" required><button class="btn sm">Aplicar</button></form>
+  <div class="card stack"><h3>Movimentos</h3>{% for e in ledger %}<div class="row between small"><span>{{ e.reason }}</span><b>{{ e.amount }}</b></div>{% empty %}<p class="muted">Sem movimentos.</p>{% endfor %}</div>
+</div>
+{% endblock %}

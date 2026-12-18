@@ -1,0 +1,23 @@
+{# b = reserva; request.user.type == 'client'; now #}
+<div class="card" style="box-shadow:none">
+  <div class="row between"><b>{{ b.starts_at|date:"d/m/Y H:i" }}</b>
+    <span class="badge {% if b.status == 'confirmed' or b.status == 'completed' %}ok{% elif b.status == 'proposed' %}warn{% else %}bad{% endif %}">{{ b.get_status_display }}</span></div>
+  <div class="small muted">{{ b.zone_note }}{% if b.venue %} · {{ b.venue.name }} ({% if b.venue_state == 'pending' %}a aguardar o local{% elif b.venue_state == 'confirmed' %}local confirmado{% elif b.venue_state == 'declined' %}local indisponível{% endif %}){% endif %}</div>
+  <div class="row" style="margin-top:.5rem">
+    {% if b.status == 'proposed' %}
+      {% if request.user.type == 'client' and not b.client_accepted_at or not request.user.type == 'client' and not b.provider_accepted_at %}
+        <form method="post" action="{% url 'booking_accept' b.pk %}">{% csrf_token %}<button class="btn ok sm">Aceitar</button></form>
+      {% else %}<span class="small muted">Aguarda a outra parte{% if b.venue_id and b.venue_state == 'pending' %} e o local{% endif %}.</span>{% endif %}
+      <form method="post" action="{% url 'booking_decline' b.pk %}">{% csrf_token %}<button class="btn alt sm">Recusar</button></form>
+    {% endif %}
+    {% if b.status == 'proposed' or b.status == 'confirmed' %}
+      <form method="post" action="{% url 'booking_cancel' b.pk %}" data-confirm="Cancelar esta reserva?">{% csrf_token %}<button class="btn alt sm">Cancelar</button></form>
+    {% endif %}
+    {% if b.status == 'confirmed' and b.starts_at <= now %}
+      {% if request.user.type == 'client' and not b.client_done_at or not request.user.type == 'client' and not b.provider_done_at %}
+        <form method="post" action="{% url 'booking_complete' b.pk %}">{% csrf_token %}<button class="btn sm">Confirmar que o encontro aconteceu</button></form>
+      {% else %}<span class="small muted">Aguarda a confirmação da outra parte.</span>{% endif %}
+    {% endif %}
+    {% if b.status == 'completed' and request.user.type == 'client' %}<a class="btn sm" href="{% url 'review_create' b.pk %}">Avaliar</a>{% endif %}
+  </div>
+</div>

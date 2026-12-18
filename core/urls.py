@@ -1,0 +1,58 @@
+from django.urls import path
+
+from . import views_account as acc, views_browse as br, views_chat as ch, views_manage as mg, views_public as pub
+
+urlpatterns = [
+    path('', pub.landing, name='home'),
+    path('termos/', pub.legal, {'key': 'termos'}, name='legal_terms'),
+    path('privacidade/', pub.legal, {'key': 'privacidade'}, name='legal_privacy'),
+    path('conduta/', pub.legal, {'key': 'conduta'}, name='legal_conduct'),
+    path('faq/', pub.faq, name='faq'),
+    path('ajuda/', pub.help_view, name='help'),
+    path('media/<int:pk>/', pub.media_file, name='media_file'),
+    path('<str:name>', pub.root_static, name='root_static'),
+
+    path('inicio/', br.feed, name='feed'),
+    path('explorar/', br.explore, name='explore'),
+    path('prestadoras/<int:pk>/', br.provider_detail, name='provider_detail'),
+    path('guest-houses/<int:pk>/', br.venue_detail, name='venue_detail'),
+    path('favoritos/', br.favorites, name='favorites'),
+    path('favoritos/alternar/', br.favorite_toggle, name='favorite_toggle'),
+
+    path('conversas/', ch.conv_list, name='conv_list'),
+    path('conversas/nova/', ch.conv_start, name='conv_start'),
+    path('conversas/<int:pk>/', ch.conv_detail, name='conv_detail'),
+    path('conversas/<int:pk>/mensagens/', ch.conv_poll, name='conv_poll'),
+    path('conversas/<int:pk>/enviar/', ch.conv_send, name='conv_send'),
+    path('conversas/<int:pk>/aceitar/', ch.conv_accept, name='conv_accept'),
+    path('conversas/<int:pk>/recusar/', ch.conv_decline, name='conv_decline'),
+    path('conversas/<int:pk>/contacto/', ch.conv_share_contact, name='conv_share'),
+    path('conversas/<int:pk>/reservas/', ch.booking_create, name='booking_create'),
+    path('reservas/', ch.booking_list, name='booking_list'),
+    path('reservas/<int:pk>/aceitar/', ch.booking_accept, name='booking_accept'),
+    path('reservas/<int:pk>/recusar/', ch.booking_decline, name='booking_decline'),
+    path('reservas/<int:pk>/cancelar/', ch.booking_cancel, name='booking_cancel'),
+    path('reservas/<int:pk>/concluir/', ch.booking_complete, name='booking_complete'),
+    path('reservas/<int:pk>/local/', ch.booking_venue_decision, name='booking_venue'),
+    path('reservas/<int:pk>/avaliar/', ch.review_create, name='review_create'),
+    path('avaliacoes/<int:pk>/responder/', ch.review_reply, name='review_reply'),
+    path('avaliacoes/<int:pk>/contestar/', ch.review_contest, name='review_contest'),
+    path('pedidos-local/', ch.venue_requests, name='venue_requests'),
+
+    path('conta/', acc.account, name='account'),
+    path('conta/privacidade/', acc.privacy, name='account_privacy'),
+    path('conta/apagar/', acc.account_delete, name='account_delete'),
+    path('avisos/lidos/', acc.notices_read, name='notices_read'),
+    path('bloquear/<int:pk>/', acc.block, name='block'),
+    path('desbloquear/<int:pk>/', acc.unblock, name='unblock'),
+
+    path('minha/perfil/', mg.provider_edit, name='provider_edit'),
+    path('minha/estado/', mg.provider_status, name='provider_status'),
+    path('minha/disponibilidade/', mg.provider_availability, name='provider_availability'),
+    path('minha/fotos/', mg.provider_photo_add, name='provider_photo_add'),
+    path('minha/fotos/<int:pk>/apagar/', mg.photo_delete, name='photo_delete'),
+    path('minha/verificacao/', mg.provider_verification, name='provider_verification'),
+    path('local/', mg.venue_edit, name='venue_edit'),
+    path('local/fotos/', mg.venue_photo_add, name='venue_photo_add'),
+    path('local/verificacao/', mg.venue_verification, name='venue_verification'),
+]

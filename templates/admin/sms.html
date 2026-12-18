@@ -1,0 +1,24 @@
+{% extends 'base_admin.html' %}{% block content %}
+<h1>SMS pelos seus telemóveis</h1>
+{% if driver != 'outbox' %}<div class="flash err">O driver activo é <b>{{ driver }}</b>. Para usar este sistema defina a variável <code>AURORA_SMS_DRIVER=outbox</code> e faça Restart.</div>{% endif %}
+{% if new_token %}<div class="card stack" style="border:2px solid var(--brand,#5a2a86)"><h3>Token do novo telemóvel — copie agora</h3>
+  <p class="small muted">Só aparece esta vez. Se o perder, crie outro telemóvel.</p>
+  <pre style="user-select:all;word-break:break-all;white-space:pre-wrap">{{ new_token }}</pre>
+  <p class="small">Endereço do servidor: <code>{{ server }}</code></p></div>{% endif %}
+
+<div class="stat" style="margin:12px 0">{% for k, n in counts.items %}<div class="card {% if k == 'failed' and n %}urgent{% endif %}"><span class="small muted">{{ k }} (24 h)</span><b>{{ n }}</b></div>{% endfor %}</div>
+
+<div class="card stack"><h3>Telemóveis</h3>
+{% for d in devices %}<div class="row between"><span><b>{{ d.name }}</b> <span class="badge {% if d.online %}ok{% else %}bad{% endif %}">{% if d.online %}online{% elif not d.active %}desactivado{% else %}offline{% endif %}</span>
+  <span class="small muted">visto {% if d.last_seen %}{{ d.last_seen|timesince }} atrás{% else %}nunca{% endif %} · {{ d.sent_count }} enviados</span></span>
+  <form class="row" method="post" action="{% url 'admin_sms_device_act' d.pk %}">{% csrf_token %}<button class="btn alt sm" name="action" value="toggle">{% if d.active %}Desactivar{% else %}Activar{% endif %}</button><button class="btn bad sm" name="action" value="delete" onclick="return confirm('Apagar este telemóvel?')">Apagar</button></form></div>
+{% empty %}<p class="muted">Ainda não há telemóveis registados.</p>{% endfor %}
+<form class="row" method="post" action="{% url 'admin_sms_device_new' %}">{% csrf_token %}<input name="name" placeholder="Nome (ex.: Telemóvel 1)" required><button class="btn sm">Adicionar telemóvel</button></form></div>
+
+<form class="card row" style="margin-top:12px" method="post" action="{% url 'admin_sms_test' %}">{% csrf_token %}<input name="phone" placeholder="Número para teste (84 123 4567)" required><button class="btn sm">Enviar SMS de teste</button></form>
+
+<div class="card stack" style="margin-top:12px"><h3>Fila (últimas 30)</h3>
+<div class="table-wrap"><table class="stack-m"><thead><tr><th>#</th><th>Número</th><th>Estado</th><th>Tent.</th><th>Telemóvel</th><th>Criado</th><th>Erro</th></tr></thead><tbody>
+{% for m in queue %}<tr><td>{{ m.pk }}</td><td>{{ m.phone|slice:":7" }}••••</td><td><span class="badge {% if m.status == 'sent' %}ok{% elif m.status == 'failed' or m.status == 'expired' %}bad{% else %}warn{% endif %}">{{ m.get_status_display }}</span></td><td>{{ m.attempts }}</td><td>{{ m.device.name|default:"—" }}</td><td>{{ m.created_at|date:"H:i:s" }}</td><td class="small">{{ m.error }}</td></tr>{% empty %}<tr><td colspan="7" class="muted">Fila vazia.</td></tr>{% endfor %}</tbody></table></div>
+<p class="small muted">O texto das mensagens (com o código) é apagado assim que o SMS é enviado; só se guarda o número parcial e o estado, durante 24 h.</p></div>
+{% endblock %}

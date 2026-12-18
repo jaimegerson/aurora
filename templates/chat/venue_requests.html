@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% block title %}Pedidos{% endblock %}
+{% block content %}
+<h1 style="margin:16px 0 8px">Pedidos de reserva</h1>
+<div class="stack">
+{% for b in bookings %}
+  <div class="card"><div class="row between"><b>{{ b.venue.name }} · {{ b.starts_at|date:"d/m/Y H:i" }}</b>
+    <span class="badge {% if b.venue_state == 'confirmed' %}ok{% elif b.venue_state == 'pending' %}warn{% else %}bad{% endif %}">{% if b.venue_state == 'pending' %}Pendente{% elif b.venue_state == 'confirmed' %}Confirmado{% else %}Recusado{% endif %}</span></div>
+    <div class="small muted">Reserva {{ b.get_status_display|lower }}. Dados das pessoas não são mostrados ao local.</div>
+    {% if b.venue_state == 'pending' %}<div class="row" style="margin-top:.5rem">
+      <form method="post" action="{% url 'booking_venue' b.pk %}">{% csrf_token %}<input type="hidden" name="decision" value="accept"><button class="btn ok sm">Tenho disponibilidade</button></form>
+      <form method="post" action="{% url 'booking_venue' b.pk %}">{% csrf_token %}<input type="hidden" name="decision" value="decline"><button class="btn alt sm">Sem disponibilidade</button></form></div>{% endif %}
+  </div>
+{% empty %}<div class="card muted">Sem pedidos.</div>{% endfor %}
+</div>
+{% endblock %}

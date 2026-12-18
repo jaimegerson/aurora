@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Entrar{% endblock %}
+{% block content %}
+<form class="card stack" style="max-width:440px;margin:30px auto" method="post">
+  {% csrf_token %}
+  <h1>Entrar</h1>
+  <p class="muted">Enviamos um código por SMS para o seu telemóvel.</p>
+  <div class="field"><label>Telemóvel</label><input type="tel" name="phone" inputmode="tel" placeholder="84 123 4567" value="{{ request.POST.phone }}" required autofocus>
+    {% if error %}<div class="err-text">{{ error }}</div>{% endif %}</div>
+  <button class="btn block">Receber código</button>
+  <p class="center small">Ainda não tem conta? <a href="{% url 'register' %}">Registar</a> · <a href="{% url 'admin_login' %}" class="muted">Administração</a></p>
+</form>
+{% endblock %}

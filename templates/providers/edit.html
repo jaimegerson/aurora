@@ -1,0 +1,40 @@
+{% extends 'base.html' %}{% block title %}O meu perfil{% endblock %}
+{% block content %}
+<div class="stack" style="max-width:760px;margin:16px auto">
+  <h1>O meu perfil</h1>
+  <div class="card stack">
+    <div class="row between"><div><span class="badge {% if p.status == 'active' %}ok{% elif p.status == 'suspended' %}bad{% else %}warn{% endif %}">{{ p.get_status_display }}</span>
+      {% if p.verified %}<span class="badge ok">✓ Verificada</span>{% endif %}</div>
+      <form method="post" action="{% url 'provider_status' %}" class="row">{% csrf_token %}
+        <select name="availability_status" onchange="this.form.submit()"><option value="available" {% if p.availability_status == 'available' %}selected{% endif %}>Disponível</option><option value="busy" {% if p.availability_status == 'busy' %}selected{% endif %}>Ocupada</option><option value="paused" {% if p.availability_status == 'paused' %}selected{% endif %}>Pausar perfil</option></select></form></div>
+    {% if p.status != 'active' %}<p class="small muted">Para ficar visível precisa de: perfil completo, 2 fotos aprovadas (tem {{ approved }}) e verificação de identidade. <a href="{% url 'provider_verification' %}">Enviar documentos</a></p>{% endif %}
+    {% if private.decision == 'rejected' or private.decision == 'more_info' %}<div class="flash err">Verificação: {{ private.decision_note }}</div>{% endif %}
+  </div>
+
+  <form class="card stack" method="post">{% csrf_token %}
+    <h3>Dados do perfil</h3>
+    {% for f in form %}{% include 'partials/field.html' %}{% endfor %}
+    <button class="btn">Guardar</button></form>
+
+  <div class="card stack"><h3>Fotos ({{ media|length }}/10)</h3>
+    <div class="gallery">{% for m in media %}<div style="position:relative"><img src="{% url 'media_file' m.pk %}" alt="Foto" loading="lazy">
+      <span class="badge {% if m.moderation_state == 'approved' %}ok{% elif m.moderation_state == 'pending' %}warn{% else %}bad{% endif %}" style="position:absolute;left:4px;top:4px">{{ m.get_moderation_state_display }}</span>
+      <form method="post" action="{% url 'photo_delete' m.pk %}" data-confirm="Apagar esta foto?" style="position:absolute;right:4px;top:4px">{% csrf_token %}<button class="btn alt sm" aria-label="Apagar">✕</button></form></div>{% endfor %}</div>
+    <form method="post" action="{% url 'provider_photo_add' %}" enctype="multipart/form-data" class="row">{% csrf_token %}<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required><button class="btn sm">Enviar foto</button></form>
+    <p class="small muted">Só fotos suas. Os metadados (EXIF/localização) são removidos. Cada foto é moderada antes de aparecer.</p></div>
+
+  <form class="card stack" method="post" action="{% url 'provider_availability' %}">{% csrf_token %}
+    <h3>Disponibilidade semanal</h3>
+    {% for wd, label, a in days %}<div class="row"><label class="check" style="min-width:110px"><input type="checkbox" name="day{{ wd }}_on" value="1" {% if a %}checked{% endif %}> {{ label }}</label>
+      <input type="time" name="day{{ wd }}_start" value="{% if a %}{{ a.start|time:'H:i' }}{% else %}09:00{% endif %}"> <span>–</span> <input type="time" name="day{{ wd }}_end" value="{% if a %}{{ a.end|time:'H:i' }}{% else %}18:00{% endif %}"></div>{% endfor %}
+    <button class="btn">Guardar horários</button></form>
+
+  <div class="card stack"><h3>Avaliações recebidas</h3>
+    {% for r in reviews %}<div class="card" style="box-shadow:none"><div class="row between"><span>{{ r.stars }} ★ <span class="badge">{{ r.get_status_display }}</span></span><span class="small muted">{{ r.created_at|date:"d/m/Y" }}</span></div>
+      {% if r.comment %}<p style="margin:.3rem 0">{{ r.comment }}</p>{% endif %}
+      {% if r.reply %}<p class="small muted"><b>A sua resposta:</b> {{ r.reply }}</p>
+      {% else %}<form method="post" action="{% url 'review_reply' r.pk %}" class="row">{% csrf_token %}<input name="reply" maxlength="500" placeholder="Responder (publicamente)" required><button class="btn alt sm">Responder</button></form>{% endif %}
+      {% if not r.contest_reason %}<details><summary class="small muted">Contestar</summary><form method="post" action="{% url 'review_contest' r.pk %}" class="row">{% csrf_token %}<input name="reason" maxlength="500" placeholder="Motivo (revisto pela moderação)" required><button class="btn alt sm">Enviar</button></form></details>{% else %}<span class="small muted">Contestação enviada.</span>{% endif %}
+    </div>{% empty %}<p class="muted">Sem avaliações.</p>{% endfor %}</div>
+</div>
+{% endblock %}

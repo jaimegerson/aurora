@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% block title %}O meu local{% endblock %}
+{% block content %}
+<div class="stack" style="max-width:760px;margin:16px auto">
+  <h1>O meu local</h1>
+  <div class="card"><span class="badge {% if v.status == 'active' %}ok{% elif v.status == 'suspended' %}bad{% else %}warn{% endif %}">{{ v.get_status_display }}</span>{% if v.verified %} <span class="badge ok">✓ Verificado</span>{% endif %}
+    {% if v.decision_note %}<p class="small muted">{{ v.decision_note }}</p>{% endif %}</div>
+  <form class="card stack" method="post">{% csrf_token %}{% for f in form %}{% include 'partials/field.html' %}{% endfor %}<button class="btn">Guardar</button></form>
+  <div class="card stack"><h3>Fotos ({{ media|length }}/20)</h3>
+    <div class="gallery">{% for m in media %}<div style="position:relative"><img src="{% url 'media_file' m.pk %}" alt="Foto" loading="lazy"><span class="badge {% if m.moderation_state == 'approved' %}ok{% elif m.moderation_state == 'pending' %}warn{% else %}bad{% endif %}" style="position:absolute;left:4px;top:4px">{{ m.get_moderation_state_display }}</span>
+      <form method="post" action="{% url 'photo_delete' m.pk %}" data-confirm="Apagar esta foto?" style="position:absolute;right:4px;top:4px">{% csrf_token %}<button class="btn alt sm">✕</button></form></div>{% endfor %}</div>
+    <form method="post" action="{% url 'venue_photo_add' %}" enctype="multipart/form-data" class="row">{% csrf_token %}<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required><button class="btn sm">Enviar foto</button></form></div>
+  <form class="card stack" method="post" action="{% url 'venue_verification' %}" enctype="multipart/form-data">{% csrf_token %}<h3>Verificação do negócio</h3>
+    <p class="small muted">Envie o alvará ou NUIT. Fica cifrado e só os verificadores o veem.</p>
+    <input type="file" name="business_doc" accept="image/jpeg,image/png,application/pdf" required><button class="btn">Enviar para verificação</button></form>
+  <div class="card stack"><h3>Avaliações</h3>{% for r in reviews %}<div class="card" style="box-shadow:none">{{ r.stars }} ★ <span class="badge">{{ r.get_status_display }}</span>{% if r.comment %}<p style="margin:.3rem 0">{{ r.comment }}</p>{% endif %}
+    {% if not r.reply %}<form method="post" action="{% url 'review_reply' r.pk %}" class="row">{% csrf_token %}<input name="reply" maxlength="500" placeholder="Responder" required><button class="btn alt sm">Responder</button></form>{% else %}<p class="small muted"><b>Resposta:</b> {{ r.reply }}</p>{% endif %}</div>{% empty %}<p class="muted">Sem avaliações.</p>{% endfor %}</div>
+</div>
+{% endblock %}

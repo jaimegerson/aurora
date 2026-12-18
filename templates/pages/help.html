@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% block title %}Ajuda e denúncia{% endblock %}
+{% block content %}
+<div class="stack" style="max-width:640px;margin:20px auto">
+  <h1>Ajuda e denúncia</h1>
+  <div class="card stack"><h3>Linhas de apoio</h3>
+    {% for c in contacts %}<div class="row between"><div><b>{{ c.label }}</b><div class="small muted">{{ c.note }}</div></div><a class="btn sm" href="tel:{{ c.phone }}">{{ c.phone }}</a></div>{% empty %}<p class="muted">Sem contactos configurados.</p>{% endfor %}</div>
+  <form class="card stack" method="post">{% csrf_token %}
+    <h3>Denunciar</h3>
+    <input type="hidden" name="target_type" value="{{ target_type }}"><input type="hidden" name="target_id" value="{{ target_id }}">
+    <div class="field"><label>Motivo</label><select name="reason" required>{% for k, v in reasons.items %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Detalhes</label><textarea name="details" maxlength="2000" placeholder="Descreva o que aconteceu"></textarea></div>
+    <p class="small muted">Pode denunciar sem iniciar sessão. Casos de menores, coação e exploração têm prioridade máxima.</p>
+    <button class="btn">Enviar denúncia</button>
+  </form>
+</div>
+{% endblock %}

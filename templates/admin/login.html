@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block title %}Administração{% endblock %}
+{% block content %}
+<form class="card stack" style="max-width:420px;margin:40px auto" method="post">{% csrf_token %}
+  <h1>Administração</h1>
+  <div class="field"><label>Email</label><input type="email" name="email" required autofocus></div>
+  <div class="field"><label>Palavra-passe</label><input type="password" name="password" required>{% if error %}<div class="err-text">{{ error }}</div>{% endif %}</div>
+  <button class="btn block">Continuar</button><p class="small muted">Será pedido um código de verificação (2FA).</p>
+</form>{% endblock %}

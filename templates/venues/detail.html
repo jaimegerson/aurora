@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% load aurora %}{% block title %}{{ v.name }}{% endblock %}
+{% block content %}
+<div class="stack" style="max-width:820px;margin:16px auto">
+  <div class="row between"><a class="btn alt sm" href="javascript:history.back()">‹ Voltar</a>
+    <form method="post" action="{% url 'favorite_toggle' %}">{% csrf_token %}<input type="hidden" name="type" value="venue"><input type="hidden" name="id" value="{{ v.pk }}"><button class="btn alt sm">{% if is_fav %}♥ Guardado{% else %}♡ Guardar{% endif %}</button></form></div>
+  <div class="gallery">{% for m in v.approved_photos %}<img src="{% url 'media_file' m.pk %}" alt="Foto {{ forloop.counter }} de {{ v.name }}" loading="lazy">{% endfor %}</div>
+  <div class="card stack">
+    <div class="row between"><h1 style="margin:0">{{ v.name }}</h1>{% if v.verified %}<span class="badge ok">✓ Verificado</span>{% endif %}</div>
+    <div class="muted">{{ v.zone.name }}, {{ v.city.name }}{% if v.address %} · {{ v.address }}{% endif %}</div>
+    <div><b style="font-size:1.3rem">{{ v.price_mzn|mzn }} MT</b> <span class="muted">{{ v.room_type }}</span></div>
+    {% if v.rating_count %}<div>{% stars v.rating_avg %} <b>{{ v.rating_avg|floatformat:1 }}</b> <span class="muted">({{ v.rating_count }})</span></div>{% endif %}
+    {% if v.description %}<p>{{ v.description|linebreaksbr }}</p>{% endif %}
+    {% if v.amenities.all %}<div class="chips">{% for a in v.amenities.all %}<span class="chip">{{ a.name }}</span>{% endfor %}</div>{% endif %}
+    {% if v.rules %}<div><b class="small">Regras</b><p class="muted" style="margin:.2rem 0">{{ v.rules }}</p></div>{% endif %}
+    {% if v.access_policy %}<div><b class="small">Política de acesso</b><p class="muted" style="margin:.2rem 0">{{ v.access_policy }}</p></div>{% endif %}
+    {% if v.opening_hours %}<div class="small muted">Horário: {{ v.opening_hours }}</div>{% endif %}
+    <div class="row">{% if v.phone %}<a class="btn alt sm" href="tel:{{ v.phone }}">Ligar</a>{% endif %}{% if v.whatsapp %}<a class="btn alt sm" href="https://wa.me/{{ v.whatsapp|cut:'+' }}" rel="noopener">WhatsApp</a>{% endif %}<a class="muted small" href="{% url 'help' %}?target_type=venue&target_id={{ v.pk }}">Denunciar</a></div>
+  </div>
+  <div class="card stack"><h3>Avaliações</h3>
+    {% if criteria %}<div class="grid2">{% for label, avg in criteria %}<div class="small">{{ label }} {% stars avg %}</div>{% endfor %}</div>{% endif %}
+    {% for r in reviews %}<div class="card" style="box-shadow:none"><div class="row between">{% stars r.stars %}<span class="small muted">{{ r.created_at|date:"d/m/Y" }}</span></div>{% if r.comment %}<p style="margin:.3rem 0">{{ r.comment }}</p>{% endif %}{% if r.reply %}<p class="small muted"><b>Resposta:</b> {{ r.reply }}</p>{% endif %}</div>{% empty %}<p class="muted">Ainda sem avaliações.</p>{% endfor %}</div>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% block title %}Conta{% endblock %}
+{% block content %}
+<div class="stack" style="max-width:640px;margin:16px auto">
+  <h1>Conta</h1>
+  <div class="card"><b>{{ request.user.name }}</b><div class="muted small">{{ request.user.phone }} · {{ request.user.get_type_display }}{% if request.user.verified_client %} · ✓ cliente verificado{% endif %}</div>
+    <div class="row" style="margin-top:.6rem"><a class="btn alt sm" href="{% url 'plans' %}">Planos e créditos</a>{% if request.user.type == 'client' %}<a class="btn alt sm" href="{% url 'favorites' %}">Favoritos</a>{% endif %}</div></div>
+  {% if request.user.type == 'provider' %}
+  <form class="card stack" method="post" action="{% url 'account_privacy' %}">{% csrf_token %}<h3>Quem me pode contactar</h3>
+    <select name="who_can_contact"><option value="all" {% if request.user.profile.who_can_contact == 'all' %}selected{% endif %}>Todos os clientes</option><option value="verified" {% if request.user.profile.who_can_contact == 'verified' %}selected{% endif %}>Só clientes verificados</option></select><button class="btn sm">Guardar</button></form>
+  {% endif %}
+  <div class="card stack"><h3>Bloqueados</h3>{% for b in blocked %}<div class="row between"><span>{{ b.blocked.name }}</span><form method="post" action="{% url 'unblock' b.blocked_id %}">{% csrf_token %}<button class="btn alt sm">Desbloquear</button></form></div>{% empty %}<p class="muted">Ninguém bloqueado.</p>{% endfor %}</div>
+  <div class="card stack"><h3>Avisos</h3>{% for n in notices %}<div class="small"><b>{{ n.title }}</b> — {{ n.body }}</div>{% empty %}<p class="muted">Sem avisos.</p>{% endfor %}</div>
+  <form class="card stack" method="post" action="{% url 'account_delete' %}" data-confirm="Apagar definitivamente a conta?">{% csrf_token %}<h3>Apagar conta</h3>
+    <p class="small muted">Remove a sua conta, fotos e documentos. Escreva APAGAR para confirmar.</p><input name="confirm" placeholder="APAGAR" required><button class="btn bad">Apagar conta</button></form>
+</div>
+{% endblock %}

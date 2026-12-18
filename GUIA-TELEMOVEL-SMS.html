@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Guia: SMS pelo seu telemóvel (Aurora)</title>
+<style>
+:root{--bg:#faf7f5;--card:#fff;--ink:#1d1a22;--mut:#6b6573;--br:#5a2a86;--warn:#b45309;--bad:#b3261e;--line:#e6e0ea}
+@media (prefers-color-scheme:dark){:root{--bg:#17141b;--card:#201c27;--ink:#f1edf5;--mut:#a79fb2;--br:#c9a6ee;--warn:#f0b35f;--bad:#ff8a80;--line:#352f3e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}.wrap{max-width:780px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:1.6rem;margin:.2rem 0}h2{font-size:1.2rem;margin:0 0 .6rem;color:var(--br)}.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.muted{color:var(--mut)}.box{border-left:4px solid var(--br);background:color-mix(in srgb,var(--br) 8%,transparent);padding:10px 12px;border-radius:8px;margin:10px 0}.box.warn{border-color:var(--warn)}.box.bad{border-color:var(--bad)}
+label.st{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}label.st:first-of-type{border-top:0}label.st input{margin-top:.3rem;width:20px;height:20px;flex:none}label.st span{flex:1}
+code,pre{font:.9rem ui-monospace,Consolas,monospace;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:6px}code{padding:1px 5px}pre{padding:10px 12px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:.4rem 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem}td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:color-mix(in srgb,var(--br) 8%,transparent)}
+svg{max-width:100%;height:auto}
+</style></head><body><div class="wrap">
+<h1>SMS pelo seu telemóvel — guia completo</h1>
+<p class="muted">O servidor da Aurora guarda os códigos numa fila. O seu telemóvel Android pergunta de 2 em 2 segundos se há mensagens, envia-as pelo cartão SIM e confirma. Sem terceiros.</p>
+
+<div class="sec"><h2>Como funciona</h2>
+<svg viewBox="0 0 640 150" role="img" aria-label="Fluxo: utilizador pede código, servidor guarda na fila, telemóvel vai buscar, envia o SMS ao utilizador">
+<g font-family="system-ui,sans-serif" font-size="13" fill="currentColor" stroke="currentColor">
+<rect x="6" y="40" width="130" height="60" rx="10" fill="none"/><text x="71" y="66" text-anchor="middle" stroke="none">Utilizador</text><text x="71" y="84" text-anchor="middle" stroke="none" font-size="11">pede o código</text>
+<rect x="255" y="40" width="130" height="60" rx="10" fill="none"/><text x="320" y="66" text-anchor="middle" stroke="none">Servidor</text><text x="320" y="84" text-anchor="middle" stroke="none" font-size="11">fila de SMS (cPanel)</text>
+<rect x="504" y="40" width="130" height="60" rx="10" fill="none"/><text x="569" y="66" text-anchor="middle" stroke="none">O seu telemóvel</text><text x="569" y="84" text-anchor="middle" stroke="none" font-size="11">Termux + SIM</text>
+<path d="M136 62h116M244 56l8 6-8 6" fill="none"/><text x="194" y="54" text-anchor="middle" stroke="none" font-size="11">1</text>
+<path d="M504 56H388M396 50l-8 6 8 6" fill="none"/><text x="446" y="48" text-anchor="middle" stroke="none" font-size="11">2 pergunta (a cada 2 s)</text>
+<path d="M388 82h116M496 76l8 6-8 6" fill="none"/><text x="446" y="100" text-anchor="middle" stroke="none" font-size="11">3 envia a mensagem</text>
+<path d="M569 100v28H71v-28M65 120l6 8 6-8" fill="none" stroke-dasharray="5 4"/><text x="320" y="122" text-anchor="middle" stroke="none" font-size="11">4 o telemóvel envia o SMS ao utilizador e confirma ao servidor</text>
+</g></svg></div>
+
+<div class="box warn"><b>Requisitos:</b> telemóvel <b>Android</b> (iPhone não serve), cartão SIM com pacote de SMS, internet (Wi-Fi ou dados) e carregador. Use um SIM dedicado. O telemóvel tem de ficar ligado: se desligar, ninguém recebe códigos. Com dois telemóveis (o mesmo procedimento em ambos) há reserva automática.</div>
+
+<div class="sec"><h2>Parte A · No servidor (cPanel)</h2>
+<label class="st"><input type="checkbox"><span>Actualize os ficheiros do projecto com o zip novo (sem tocar em <code>db.sqlite3</code> nem nas pastas <code>private</code> e <code>aurora_private</code>).</span></label>
+<label class="st"><input type="checkbox"><span>No Terminal do cPanel, com o ambiente activado e dentro de <code>~/aurora_app</code>:<pre>python manage.py migrate</pre>Cria as tabelas novas da fila.</span></label>
+<label class="st"><input type="checkbox"><span>No Setup Python App, altere a variável <code>AURORA_SMS_DRIVER</code> para <code>outbox</code> e clique em <b>Restart</b>. As variáveis <code>SMSGATE_*</code> deixam de ser precisas.</span></label>
+<label class="st"><input type="checkbox"><span>Entre em <code>/admin/</code> → <b>SMS (telemóveis)</b>. Em "Nome" escreva <code>Telemóvel 1</code> e carregue em <b>Adicionar telemóvel</b>.</span></label>
+<label class="st"><input type="checkbox"><span><b>Copie o token</b> que aparece (só aparece uma vez) e envie-o para o telemóvel de forma privada (por exemplo, guarde-o numa nota no próprio telemóvel). Anote o endereço do servidor, por exemplo <code>https://aurora.dyteffes.co.za</code>.</span></label>
+</div>
+
+<div class="sec"><h2>Parte B · No telemóvel Android</h2>
+<div class="box bad"><b>Instale o Termux pelo F-Droid</b> (f-droid.org), <b>não</b> pela Play Store: a versão da Play Store está desactualizada e não funciona. Instale as três: <b>Termux</b>, <b>Termux:API</b> e <b>Termux:Boot</b>, todas do F-Droid.</div>
+<label class="st"><input type="checkbox"><span>Instale <b>F-Droid</b> (descarregue o APK em f-droid.org e permita "instalar apps desconhecidas" quando pedir). Pesquise e instale <b>Termux</b>, <b>Termux:API</b> e <b>Termux:Boot</b>.</span></label>
+<label class="st"><input type="checkbox"><span>Abra o <b>Termux</b>. Espere o primeiro arranque e depois escreva (um comando de cada vez):<pre>pkg update -y</pre><pre>pkg install -y python termux-api</pre></span></label>
+<label class="st"><input type="checkbox"><span>Nas <b>Definições do Android → Apps → Termux:API → Permissões</b>, permita <b>SMS</b> (e Telefone, se pedir).</span></label>
+<label class="st"><input type="checkbox"><span>Passe o ficheiro <code>telemovel_sms.py</code> (da pasta <code>telemovel</code> do zip) para o telemóvel: por USB, WhatsApp, email ou Drive, até ficar na pasta <b>Downloads</b>.</span></label>
+<label class="st"><input type="checkbox"><span>No Termux, dê acesso ao armazenamento e copie o ficheiro:<pre>termux-setup-storage</pre><pre>cp ~/storage/downloads/telemovel_sms.py ~/</pre></span></label>
+<label class="st"><input type="checkbox"><span>Configure (pede o endereço, o token e o SIM):<pre>python telemovel_sms.py --configurar</pre></span></label>
+<label class="st"><input type="checkbox"><span>Teste a ligação:<pre>python telemovel_sms.py --teste</pre>Deve aparecer <b>"Ligação OK. Fila vazia."</b> Se aparecer 401, o token está errado.</span></label>
+<label class="st"><input type="checkbox"><span>Arranque o programa:<pre>python telemovel_sms.py</pre>Fica a escrever "A correr". Deixe o Termux aberto.</span></label>
+<label class="st"><input type="checkbox"><span>No <code>/admin/</code> → SMS: o telemóvel aparece <b>online</b>. Escreva um número seu em "SMS de teste" e carregue em <b>Enviar</b>. O SMS chega em poucos segundos e a fila mostra <b>Enviado</b>.</span></label>
+</div>
+
+<div class="sec"><h2>Parte C · Para funcionar sempre</h2>
+<label class="st"><input type="checkbox"><span><b>Bateria:</b> Definições do Android → Apps → Termux → Bateria → <b>Sem restrições</b>. Faça o mesmo com Termux:API e Termux:Boot.</span></label>
+<label class="st"><input type="checkbox"><span>No Termux, mantenha o telemóvel acordado:<pre>termux-wake-lock</pre> (também aparece como botão "Acquire wakelock" na notificação do Termux).</span></label>
+<label class="st"><input type="checkbox"><span><b>Arranque automático</b> quando o telemóvel liga. Abra uma vez a app <b>Termux:Boot</b> (para a activar) e depois no Termux:
+<pre>mkdir -p ~/.termux/boot</pre>Passe também o ficheiro <code>arranque-automatico.sh</code> para o telemóvel e:
+<pre>cp ~/storage/downloads/arranque-automatico.sh ~/.termux/boot/aurora-sms.sh</pre><pre>chmod +x ~/.termux/boot/aurora-sms.sh</pre>Reinicie o telemóvel e confirme no admin que volta a ficar online.</span></label>
+<label class="st"><input type="checkbox"><span>Deixe o telemóvel sempre a carregar e com Wi-Fi ou dados estáveis. Veja se o pacote de SMS cobre o volume: cada código é um SMS.</span></label>
+<label class="st"><input type="checkbox"><span>Telemóvel de reserva: repita as partes B e C noutro telemóvel, com outro nome ("Telemóvel 2") e outro token. Os dois partilham a fila sem duplicar mensagens.</span></label>
+</div>
+
+<div class="sec"><h2>Quando algo corre mal</h2>
+<table><tr><th>Sintoma</th><th>Solução</th></tr>
+<tr><td>"Servidor respondeu 401"</td><td>Token errado ou telemóvel desactivado no admin. Crie um novo telemóvel e use o novo token (<code>--configurar</code>).</td></tr>
+<tr><td>"Sem ligação ao servidor"</td><td>Sem internet no telemóvel, endereço mal escrito (tem de ser <code>https://…</code> sem barra no fim), ou o site está em baixo.</td></tr>
+<tr><td>Telemóvel "offline" no admin</td><td>O Termux foi fechado pelo Android. Verifique a bateria sem restrições, o wakelock e o arranque automático.</td></tr>
+<tr><td>Estado "Falhou", erro de permissão</td><td>Falta a permissão de SMS à app Termux:API (parte B).</td></tr>
+<tr><td>Estado "Expirado"</td><td>O telemóvel esteve desligado mais de 10 minutos. Os códigos antigos não se enviam. O utilizador pede outro.</td></tr>
+<tr><td>Mensagem pendente e o telemóvel está online</td><td>Espere uns segundos. Se persistir, veja o ecrã do Termux: aparece a razão da falha.</td></tr>
+<tr><td>SMS enviado duas vezes (raro)</td><td>Acontece se a internet cair entre o envio e a confirmação. Não é grave: o código é o mesmo.</td></tr>
+<tr><td>A operadora bloqueou o SIM</td><td>Tráfego automático em volume pode ser tratado como spam. Use SIM dedicado, e para volume alto mude para um gateway profissional (só muda <code>AURORA_SMS_DRIVER</code>).</td></tr></table></div>
+
+<div class="sec"><h2>Segurança</h2>
+<ul><li>O token só se guarda em hash no servidor. Se o telemóvel for perdido, <b>desactive-o ou apague-o</b> no admin.</li>
+<li>O texto de cada SMS (com o código) é apagado da fila assim que é enviado ou expira. Só fica o número parcial e o estado durante 24 horas.</li>
+<li>O telemóvel nunca recebe ligações de fora: só faz pedidos de saída ao seu servidor, por HTTPS.</li>
+<li>O ficheiro <code>~/.aurora_sms.json</code> no telemóvel tem o token. Proteja o telemóvel com bloqueio de ecrã.</li></ul></div>
+</div></body></html>

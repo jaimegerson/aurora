@@ -1,0 +1,6 @@
+{% extends 'base_admin.html' %}{% block content %}
+<h1>Denúncia #{{ r.pk }} <span class="badge {% if r.priority == 1 %}bad{% endif %}">P{{ r.priority }}</span></h1>
+<div class="card stack"><div><b>Motivo:</b> {{ r.reason }}</div><div><b>Alvo:</b> {{ r.target_type }} {{ r.target_id|default:"—" }}</div><div><b>Autor:</b> {{ r.author.name|default:"Anónimo / sistema" }}</div><div><b>Estado:</b> {{ r.status }}</div><p>{{ r.details|linebreaksbr }}</p>{% if r.resolution %}<p class="muted"><b>Resolução:</b> {{ r.resolution }}</p>{% endif %}</div>
+<form class="card stack" style="margin-top:12px" method="post" action="{% url 'admin_report_act' r.pk %}">{% csrf_token %}<div class="field"><label>Resolução</label><textarea name="resolution"></textarea></div>
+  <div class="row"><button class="btn alt" name="action" value="review">Em análise</button><button class="btn ok" name="action" value="resolve">Resolver</button><button class="btn alt" name="action" value="dismiss">Arquivar</button>{% if r.target_type == 'user' %}<button class="btn bad" name="action" value="suspend_target">Suspender utilizador e resolver</button>{% endif %}</div></form>
+{% endblock %}

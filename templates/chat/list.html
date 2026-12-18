@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}Conversas{% endblock %}
+{% block content %}
+<h1 style="margin:16px 0 8px">Conversas</h1>
+<div class="stack">
+{% for c, label in rows %}
+  <a class="card row between" href="{% url 'conv_detail' c.pk %}" style="color:inherit">
+    <div><b>{{ label }}</b><div class="small muted">{{ c.last_message_at|date:"d/m H:i" }}</div></div>
+    <span class="badge {% if c.status == 'accepted' %}ok{% elif c.status == 'requested' %}warn{% else %}bad{% endif %}">{{ c.get_status_display }}</span>
+  </a>
+{% empty %}<div class="card muted">Ainda não tem conversas.</div>{% endfor %}
+</div>
+{% endblock %}

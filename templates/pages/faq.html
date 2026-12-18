@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block title %}Perguntas frequentes{% endblock %}
+{% block content %}
+<div class="stack" style="max-width:760px;margin:20px auto"><h1>Perguntas frequentes</h1>
+{% for f in faqs %}<details class="card"><summary><b>{{ f.question }}</b></summary><p class="muted">{{ f.answer }}</p></details>{% empty %}<div class="card muted">Sem perguntas publicadas.</div>{% endfor %}</div>
+{% endblock %}

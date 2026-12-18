@@ -1,0 +1,21 @@
+{% load static aurora %}<!doctype html>
+<html lang="pt-MZ"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>{% block title %}Administração{% endblock %} · {{ SITE_NAME }}</title>
+<link rel="icon" href="{% static 'icons/icon.svg' %}" type="image/svg+xml"><link rel="stylesheet" href="{% static 'css/app.css' %}"></head>
+<body style="padding-bottom:0">
+<input type="checkbox" id="menu" class="menu-toggle">
+<header class="top"><div class="wrap" style="max-width:none">
+  <label for="menu" class="menu-btn">☰ Menu</label>
+  <a class="brand" href="{% url 'admin_dashboard' %}">{{ SITE_NAME }}<b>.</b> <span class="muted small">admin</span></a>
+  <div class="push row"><span class="small muted">{{ request.user.name }} · {{ request.user.admin_role }}</span>
+    <form method="post" action="{% url 'admin_logout' %}">{% csrf_token %}<button class="btn alt sm">Sair</button></form></div>
+</div></header>
+<div class="admin">
+  <aside class="side">{% admin_menu as menu_items %}{% for i in menu_items %}{% if i.group %}<h4>{{ i.group }}</h4>{% endif %}
+    <a href="{{ i.url }}" class="{% if i.on %}on{% endif %}">{{ i.label }}{% if i.urgent %} <span class="badge bad">{{ i.urgent }} urgente(s)</span>{% endif %}</a>{% endfor %}</aside>
+  <main>
+    {% for m in messages %}<div class="flash {% if m.tags == 'error' %}err{% endif %}">{{ m }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<script src="{% static 'js/app.js' %}" defer></script></body></html>

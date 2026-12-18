@@ -1,0 +1,8 @@
+{% extends 'base_admin.html' %}{% block content %}
+<h1>Administradores</h1>
+<div class="table-wrap"><table class="stack-m"><thead><tr><th>Nome</th><th>Email</th><th>Papel</th><th></th></tr></thead><tbody>{% for a in admins %}<tr><td>{{ a.name }}</td><td>{{ a.email }}</td><td colspan="2">
+  <form class="row" method="post" action="{% url 'admin_admins_update' a.pk %}">{% csrf_token %}<select name="role">{% for k, l in roles.items %}<option value="{{ k }}" {% if a.admin_role == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select><label class="check"><input type="checkbox" name="active" value="1" {% if a.status == 'active' %}checked{% endif %}> ativo</label><button class="btn alt sm">Guardar</button></form></td></tr>{% endfor %}</tbody></table></div>
+<form class="card stack" style="margin-top:12px" method="post" action="{% url 'admin_admins_store' %}">{% csrf_token %}<h3>Novo administrador</h3>
+  <input name="name" placeholder="Nome" required><input type="email" name="email" placeholder="Email" required><input name="phone" placeholder="Telemóvel (para 2FA)"><input type="password" name="password" placeholder="Palavra-passe" required>
+  <select name="role">{% for k, l in roles.items %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select><button class="btn">Criar</button></form>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends 'base_admin.html' %}{% block content %}
+<h1>Painel</h1>
+{% if late_v or late_p %}<div class="flash err">SLA excedido: {{ late_v }} verificação(ões) com mais de {{ sla_v }}h e {{ late_p }} foto(s) com mais de {{ sla_p }}h.</div>{% endif %}
+<div class="stat" style="margin:12px 0">{% for label, n in stats %}<div class="card {% if label == 'Denúncias urgentes' and n %}urgent{% endif %}"><span class="small muted">{{ label }}</span><b>{{ n }}</b></div>{% endfor %}</div>
+<div class="card"><h3>Atividade recente</h3>{% for r in recent %}<div class="small row between"><span>{{ r.admin.name }} · {{ r.action }}</span><span class="muted">{{ r.created_at|date:"d/m H:i" }}</span></div>{% empty %}<p class="muted">Sem atividade.</p>{% endfor %}</div>
+{% endblock %}

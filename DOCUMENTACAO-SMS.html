@@ -1,0 +1,552 @@
+<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aurora — Documentação do sistema de SMS</title>
+<style>:root{--bg:#faf7f5;--card:#fff;--ink:#1d1a22;--mut:#6b6573;--br:#5a2a86;--line:#e6e0ea}@media (prefers-color-scheme:dark){:root{--bg:#17141b;--card:#201c27;--ink:#f1edf5;--mut:#a79fb2;--br:#c9a6ee;--line:#352f3e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+h1{font-size:1.8rem}h2{font-size:1.35rem;color:var(--br);border-top:1px solid var(--line);padding-top:1.2rem;margin-top:2rem}h3{font-size:1.05rem}
+table{border-collapse:collapse;width:100%;font-size:.9rem;margin:.8rem 0;display:block;overflow-x:auto}td,th{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:color-mix(in srgb,var(--br) 9%,transparent)}
+code,pre{font:.88rem ui-monospace,Consolas,monospace;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:6px}code{padding:1px 5px}pre{padding:11px 13px;overflow:auto}pre code{background:none;padding:0}
+blockquote{border-left:4px solid var(--br);margin:1rem 0;padding:.3rem 1rem;background:color-mix(in srgb,var(--br) 8%,transparent);border-radius:6px}hr{border:0;border-top:1px solid var(--line)}
+@media print{body{background:#fff;color:#000}}</style></head><body><main><h1>Aurora — Documentação do sistema de SMS</h1>
+<p>Versão do documento: 17/12/2026 · Estado: <strong>em produção no cPanel, a funcionar com <code>outbox</code></strong> (SMS enviados pelo telemóvel do próprio dono da plataforma, sem terceiros).</p>
+<hr />
+<h2>1. Para que serve o SMS na Aurora</h2>
+<p>O SMS é usado para <strong>um único fim</strong>: enviar o código de 6 dígitos (OTP) de:</p>
+<table>
+<thead>
+<tr>
+<th>Situação</th>
+<th>Quem</th>
+<th>Como entra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Registo</td>
+<td>cliente, prestadora, guest house</td>
+<td>telemóvel + código</td>
+</tr>
+<tr>
+<td>Login</td>
+<td>cliente, prestadora, guest house</td>
+<td>telemóvel + código</td>
+</tr>
+<tr>
+<td>2FA do painel</td>
+<td>administradores</td>
+<td>email + palavra-passe, <strong>depois</strong> código por SMS</td>
+</tr>
+</tbody>
+</table>
+<p>Regras do código (em <code>accounts/otp.py</code>): 6 dígitos, válido <strong>10 minutos</strong>, máximo <strong>5 tentativas</strong> erradas, reenvio só <strong>45 segundos</strong> depois do anterior, guardado apenas como hash (HMAC).</p>
+<hr />
+<h2>2. Os quatro "drivers" (modos de envio)</h2>
+<p>O modo escolhe-se com a variável de ambiente <strong><code>AURORA_SMS_DRIVER</code></strong>. Só um está activo de cada vez.</p>
+<table>
+<thead>
+<tr>
+<th>Driver</th>
+<th>O que faz</th>
+<th>Quando usar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>log</code></td>
+<td>Não envia nada: escreve no log. Com <code>AURORA_DEBUG=1</code> o código aparece num aviso no ecrã.</td>
+<td>Desenvolvimento e <strong>acesso de emergência</strong></td>
+</tr>
+<tr>
+<td><code>outbox</code></td>
+<td><strong>Fila própria</strong>: grava o SMS na base de dados e o <em>seu</em> telemóvel (Termux) vai buscá-lo e envia-o.</td>
+<td><strong>Produção actual (recomendado)</strong></td>
+</tr>
+<tr>
+<td><code>android</code></td>
+<td>Usa a app de terceiros <em>SMS Gateway for Android</em> (modo Cloud).</td>
+<td>Alternativa, se não quiser o Termux</td>
+</tr>
+<tr>
+<td><code>africastalking</code> / <code>twilio</code> / <code>http</code></td>
+<td>Gateways profissionais ou genéricos.</td>
+<td>Quando o volume crescer</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Atenção:</strong> o código só aparece no ecrã com <code>AURORA_SMS_DRIVER=log</code> <strong>e</strong> <code>AURORA_DEBUG=1</code>. Com <code>outbox</code> nunca aparece no ecrã; segue só por SMS.</p>
+</blockquote>
+<hr />
+<h2>3. Como funciona o <code>outbox</code> (o sistema próprio)</h2>
+<pre><code>Utilizador pede código
+        │  (1) grava na fila (tabela SmsOutbox, estado &quot;pendente&quot;)
+        ▼
+   SERVIDOR (cPanel)  ◄───── (2) a cada 2 s: &quot;há SMS?&quot;  ───── TELEMÓVEL (Termux)
+        │                                                          │
+        └──── (3) devolve {id, to, text} ─────────────────────────►│
+                                                                   │ (4) envia o SMS pelo SIM
+        ◄──────── (5) POST &quot;feito&quot; {ok:true} ──────────────────────┘
+        │  estado → &quot;enviado&quot; e o texto do SMS é apagado
+</code></pre>
+<p>O telemóvel só faz <strong>pedidos de saída</strong> (HTTPS) ao servidor. Não precisa de IP público nem de abrir portas.</p>
+<h3>3.1 Estados de cada mensagem</h3>
+<table>
+<thead>
+<tr>
+<th>Estado</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pending</code> (Pendente)</td>
+<td>Na fila, à espera de um telemóvel</td>
+</tr>
+<tr>
+<td><code>sending</code> (A enviar)</td>
+<td>Um telemóvel pegou nela; tem <strong>90 s</strong> para confirmar, senão volta à fila</td>
+</tr>
+<tr>
+<td><code>sent</code> (Enviado)</td>
+<td>Confirmado; o texto é apagado</td>
+</tr>
+<tr>
+<td><code>failed</code> (Falhou)</td>
+<td>Esgotou <strong>3 tentativas</strong>; o texto é apagado</td>
+</tr>
+<tr>
+<td><code>expired</code> (Expirado)</td>
+<td>Esperou mais de <strong>10 minutos</strong>; já não vale a pena enviar; texto apagado</td>
+</tr>
+</tbody>
+</table>
+<p>Mensagens com mais de <strong>24 horas</strong> são apagadas por completo da tabela.</p>
+<h3>3.2 Parâmetros (em <code>accounts/sms_api.py</code> e <code>telemovel_sms.py</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Parâmetro</th>
+<th>Valor</th>
+<th>Onde</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Validade do código na fila (<code>CODE_TTL</code>)</td>
+<td>10 minutos</td>
+<td><code>sms_api.py</code></td>
+</tr>
+<tr>
+<td>Tempo para confirmar (<code>LOCK</code>)</td>
+<td>90 segundos</td>
+<td><code>sms_api.py</code></td>
+</tr>
+<tr>
+<td>Tentativas máximas (<code>MAX_ATTEMPTS</code>)</td>
+<td>3</td>
+<td><code>sms_api.py</code></td>
+</tr>
+<tr>
+<td>Retenção na tabela (<code>KEEP</code>)</td>
+<td>1 dia</td>
+<td><code>sms_api.py</code></td>
+</tr>
+<tr>
+<td>Telemóvel "online" se visto há menos de</td>
+<td>60 segundos</td>
+<td><code>models.py</code> (<code>SmsDevice.online</code>)</td>
+</tr>
+<tr>
+<td>Intervalo de pergunta (<code>IDLE</code>)</td>
+<td>2 segundos</td>
+<td><code>telemovel_sms.py</code></td>
+</tr>
+<tr>
+<td>Tempo máximo para enviar um SMS (<code>SEND_TIMEOUT</code>)</td>
+<td>40 segundos</td>
+<td><code>telemovel_sms.py</code></td>
+</tr>
+</tbody>
+</table>
+<h3>3.3 Vários telemóveis (redundância)</h3>
+<p>Pode registar vários telemóveis. A fila é partilhada e o servidor garante que <strong>cada mensagem só é entregue a um</strong> (reserva atómica). Se um telemóvel cair, o outro continua.</p>
+<hr />
+<h2>4. Referência da API (usada pelo telemóvel)</h2>
+<p>Autenticação em todos os pedidos: cabeçalho <code>Authorization: Bearer &lt;TOKEN&gt;</code>. Só por HTTPS. Token inválido ou telemóvel desactivado → <strong>401</strong>.</p>
+<h3><code>GET /api/sms/proximo/</code></h3>
+<p>Devolve a próxima mensagem e marca o telemóvel como visto.</p>
+<pre><code class="language-json">{&quot;id&quot;: 12, &quot;to&quot;: &quot;+258841234567&quot;, &quot;text&quot;: &quot;Aurora – o seu código: 123456. Válido por 10 min. Não o partilhe.&quot;}
+</code></pre>
+<p>Se não houver nada: <code>{"id": null}</code>.</p>
+<h3><code>POST /api/sms/&lt;id&gt;/feito/</code></h3>
+<p>Corpo JSON: <code>{"ok": true}</code> ou <code>{"ok": false, "error": "motivo"}</code>.
+- <code>ok: true</code> → estado <code>sent</code>, texto apagado, contador do telemóvel +1.
+- <code>ok: false</code> → volta a <code>pending</code> (até 3 tentativas) ou passa a <code>failed</code>.
+- Só o telemóvel que pegou na mensagem a pode confirmar; outro recebe <strong>404</strong>.</p>
+<hr />
+<h2>5. Modelo de dados (<code>accounts/models.py</code>, migração <code>0002_smsdevice_smsoutbox</code>)</h2>
+<p><strong>SmsDevice</strong> (telemóvel autorizado): <code>name</code>, <code>token_hash</code> (SHA-256 do token; o token em si nunca é guardado), <code>active</code>, <code>last_seen</code>, <code>sent_count</code>, <code>created_at</code>.</p>
+<p><strong>SmsOutbox</strong> (fila): <code>phone</code>, <code>body</code>, <code>status</code>, <code>attempts</code>, <code>device</code>, <code>locked_until</code>, <code>error</code>, <code>created_at</code>, <code>sent_at</code>.</p>
+<hr />
+<h2>6. Segurança</h2>
+<ul>
+<li><strong>Token</strong>: gerado aleatoriamente (<code>secrets.token_urlsafe(32)</code>), mostrado <strong>uma única vez</strong>, guardado só como hash. Se se perder, cria-se outro.</li>
+<li><strong>Telemóvel perdido ou roubado</strong>: Admin → SMS → <strong>Desactivar</strong> ou <strong>Apagar</strong>. O token deixa de funcionar de imediato.</li>
+<li><strong>Privacidade do código</strong>: o texto do SMS é apagado assim que é enviado/expira. No painel só se vê o número parcial (<code>+25884••••</code>) e o estado.</li>
+<li><strong>Sem exposição</strong>: o telemóvel não aceita ligações de fora; só chama o servidor.</li>
+<li><strong>Ficheiro de configuração no telemóvel</strong> (<code>~/.aurora_sms.json</code>) tem o token e é criado com permissões <code>600</code>. Proteja o telemóvel com bloqueio de ecrã.</li>
+<li><strong>API sem cookies/CSRF</strong>: usa só o token (por isso é isenta de CSRF); não há sessão.</li>
+</ul>
+<hr />
+<h2>7. Ecrã de administração: <em>SMS (telemóveis)</em></h2>
+<p>Menu <strong>Sistema → SMS (telemóveis)</strong> (<code>/admin/sms/</code>), <strong>só para super-admin</strong>.</p>
+<ul>
+<li>Aviso vermelho se o driver activo <strong>não</strong> for <code>outbox</code>.</li>
+<li>Contadores das últimas 24 h: pendentes, a enviar, enviados, falhados, expirados.</li>
+<li>Lista de telemóveis: nome, <strong>online/offline/desactivado</strong>, última vez visto, total enviado; botões Desactivar/Activar e Apagar.</li>
+<li><strong>Adicionar telemóvel</strong> → mostra o token <strong>uma vez</strong>.</li>
+<li><strong>SMS de teste</strong> para um número.</li>
+<li>Últimas 30 mensagens da fila (número parcial, estado, tentativas, telemóvel, hora, erro).</li>
+</ul>
+<p>Todas as acções (criar/desactivar/apagar telemóvel) ficam no <strong>registo de auditoria</strong>.</p>
+<hr />
+<h2>8. Ficheiros do sistema de SMS</h2>
+<table>
+<thead>
+<tr>
+<th>Ficheiro</th>
+<th>Função</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>accounts/sms.py</code></td>
+<td>Drivers (<code>log</code>, <code>outbox</code>, <code>android</code>, <code>africastalking</code>, <code>twilio</code>, <code>http</code>) e escolha do driver</td>
+</tr>
+<tr>
+<td><code>accounts/sms_api.py</code></td>
+<td>API para o telemóvel (<code>proximo</code>, <code>feito</code>), limpeza da fila, hash do token</td>
+</tr>
+<tr>
+<td><code>accounts/models.py</code></td>
+<td><code>SmsDevice</code> e <code>SmsOutbox</code></td>
+</tr>
+<tr>
+<td><code>accounts/migrations/0002_smsdevice_smsoutbox.py</code></td>
+<td>Cria as tabelas</td>
+</tr>
+<tr>
+<td><code>accounts/urls.py</code></td>
+<td>Rotas <code>/api/sms/...</code></td>
+</tr>
+<tr>
+<td><code>accounts/otp.py</code></td>
+<td>Geração e verificação do código (já existia)</td>
+</tr>
+<tr>
+<td><code>backoffice/views.py</code>, <code>backoffice/urls.py</code></td>
+<td>Ecrã e acções do admin para SMS</td>
+</tr>
+<tr>
+<td><code>templates/admin/sms.html</code></td>
+<td>Ecrã do admin</td>
+</tr>
+<tr>
+<td><code>core/templatetags/aurora.py</code></td>
+<td>Entrada "SMS (telemóveis)" no menu</td>
+</tr>
+<tr>
+<td><code>telemovel/telemovel_sms.py</code></td>
+<td><strong>Programa que corre no telemóvel</strong></td>
+</tr>
+<tr>
+<td><code>telemovel/arranque-automatico.sh</code></td>
+<td>Arranque automático (Termux:Boot)</td>
+</tr>
+<tr>
+<td><code>accounts/management/commands/sms_test.py</code></td>
+<td>Teste de envio pelo Terminal</td>
+</tr>
+<tr>
+<td><code>accounts/management/commands/sms_device_new.py</code></td>
+<td>Cria um telemóvel e mostra o token</td>
+</tr>
+<tr>
+<td><code>accounts/management/commands/admin_reset.py</code></td>
+<td>Cria/repõe o super-admin sem 2FA</td>
+</tr>
+<tr>
+<td><code>core/management/commands/gerar_chaves.py</code></td>
+<td>Gera <code>AURORA_SECRET_KEY</code> e <code>AURORA_FILE_KEY</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>9. Variáveis de ambiente (cPanel → Setup Python App)</h2>
+<table>
+<thead>
+<tr>
+<th>Variável</th>
+<th>Valor</th>
+<th>Nota</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AURORA_SMS_DRIVER</code></td>
+<td><code>outbox</code></td>
+<td>O modo actual</td>
+</tr>
+<tr>
+<td><code>AURORA_SMS_ASYNC</code></td>
+<td><code>1</code> (defeito)</td>
+<td>Só para <code>android</code>/gateways externos: envia em segundo plano</td>
+</tr>
+<tr>
+<td><code>SMSGATE_USER</code>, <code>SMSGATE_PASS</code>, <code>SMSGATE_URL</code>, <code>SMSGATE_SIM</code></td>
+<td>—</td>
+<td>Só no driver <code>android</code> (já não são precisas)</td>
+</tr>
+<tr>
+<td><code>AT_USERNAME</code>, <code>AT_API_KEY</code>, <code>AT_SENDER_ID</code>, <code>AT_SANDBOX</code></td>
+<td>—</td>
+<td>Só no driver <code>africastalking</code></td>
+</tr>
+<tr>
+<td><code>TWILIO_SID</code>, <code>TWILIO_TOKEN</code>, <code>TWILIO_FROM</code></td>
+<td>—</td>
+<td>Só no driver <code>twilio</code></td>
+</tr>
+<tr>
+<td><code>SMS_HTTP_URL</code>, <code>SMS_HTTP_TOKEN</code>, <code>SMS_HTTP_SENDER</code></td>
+<td>—</td>
+<td>Só no driver <code>http</code></td>
+</tr>
+<tr>
+<td><code>AURORA_DEBUG</code></td>
+<td><code>0</code> em produção</td>
+<td><code>1</code> só com driver <code>log</code>, para ver o código no ecrã</td>
+</tr>
+</tbody>
+</table>
+<p>Depois de alterar qualquer variável: <strong>Restart</strong> no Setup Python App.</p>
+<hr />
+<h2>10. Instalação e actualização</h2>
+<h3>10.1 Primeira instalação (o que fez)</h3>
+<ol>
+<li>Carregar o projecto para <code>~/aurora_app</code> e extrair.</li>
+<li>Terminal (com o ambiente activado):
+   <code>source /home/zbkezlzv/virtualenv/aurora_app/3.11/bin/activate
+   cd /home/zbkezlzv/aurora_app
+   python manage.py migrate</code></li>
+<li>Setup Python App: <code>AURORA_SMS_DRIVER=outbox</code> → <strong>Restart</strong>.</li>
+<li>Criar o telemóvel e obter o token:
+   <code>python manage.py sms_device_new "Telemóvel 1"</code>
+   (ou em <code>/admin/</code> → SMS → Adicionar telemóvel).</li>
+<li>No telemóvel (ver secção 11).</li>
+</ol>
+<h3>10.2 Actualizar ficheiros mais tarde</h3>
+<p>Substitua só os ficheiros alterados (não toque em <code>db.sqlite3</code>, <code>private/</code> nem <code>aurora_private/</code>). Se houver migrações novas: <code>python manage.py migrate</code>. Se mudou CSS/JS: <code>python manage.py collectstatic --noinput</code>. Depois <strong>Restart</strong>.</p>
+<hr />
+<h2>11. Configurar o telemóvel (Android + Termux)</h2>
+<ol>
+<li>Instale <strong>F-Droid</strong> (f-droid.org) e, por ele, <strong>Termux</strong>, <strong>Termux:API</strong> e <strong>Termux:Boot</strong>. <em>Não use a versão da Play Store.</em></li>
+<li>No Termux:
+   <code>pkg update -y
+   pkg install -y python termux-api</code></li>
+<li>Android → Apps → <strong>Termux:API</strong> → Permissões → <strong>SMS</strong> (e Telefone, se pedir).</li>
+<li>Passe <code>telemovel_sms.py</code> para o telemóvel (Downloads) e copie:
+   <code>termux-setup-storage
+   cp ~/storage/downloads/telemovel_sms.py ~/</code></li>
+<li>Configure:
+   <code>python telemovel_sms.py --configurar</code>
+   | Pergunta | Resposta |
+   |---|---|
+   | Endereço do servidor | <code>https://aurora.dyteffes.co.za</code> (https, sem <code>/</code> no fim) |
+   | Token | o token do passo 10.1 (colar inteiro) |
+   | SIM | <code>1</code> ou <code>2</code>; Enter para o SIM do sistema |</li>
+<li>Teste e arranque:
+   <code>python telemovel_sms.py --teste     # deve dizer "Ligação OK. Fila vazia."
+   python telemovel_sms.py             # fica a correr</code></li>
+<li>Funcionar sempre:</li>
+<li>Bateria: Termux, Termux:API e Termux:Boot → <strong>Sem restrições</strong>.</li>
+<li><code>termux-wake-lock</code> (ou "Acquire wakelock" na notificação).</li>
+<li>Arranque automático: abrir Termux:Boot uma vez; depois
+     <code>mkdir -p ~/.termux/boot
+     cp ~/storage/downloads/arranque-automatico.sh ~/.termux/boot/aurora-sms.sh
+     chmod +x ~/.termux/boot/aurora-sms.sh</code></li>
+<li>Telemóvel sempre a carregar e com Wi-Fi/dados estáveis.</li>
+</ol>
+<p>Registo do programa no telemóvel: <code>~/aurora_sms.log</code> (quando usa o arranque automático).</p>
+<hr />
+<h2>12. Operação diária</h2>
+<ul>
+<li><strong>Ver se está tudo bem</strong>: <code>/admin/</code> → SMS. O telemóvel deve estar <strong>online</strong> e a fila sem "Falhou".</li>
+<li><strong>Testar</strong>: botão <em>Enviar SMS de teste</em>, ou no Terminal <code>python manage.py sms_test +2588XXXXXXXX</code> (com <code>outbox</code> coloca o SMS na fila e o telemóvel envia-o; com os outros drivers envia directamente e mostra erros legíveis).</li>
+<li><strong>Adicionar um segundo telemóvel</strong>: repetir secção 11 com outro nome e <strong>outro token</strong>.</li>
+<li><strong>Trocar de telemóvel</strong>: criar o novo, desactivar/apagar o antigo.</li>
+</ul>
+<hr />
+<h2>13. Resolução de problemas</h2>
+<table>
+<thead>
+<tr>
+<th>Sintoma</th>
+<th>Causa provável</th>
+<th>Solução</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Admin mostra aviso "driver activo é …"</td>
+<td><code>AURORA_SMS_DRIVER</code> não é <code>outbox</code> ou falta Restart</td>
+<td>Corrigir a variável e fazer Restart</td>
+</tr>
+<tr>
+<td>Telemóvel "offline"</td>
+<td>Termux fechado pelo Android, sem rede</td>
+<td>Bateria sem restrições, wakelock, arranque automático; ver <code>~/aurora_sms.log</code></td>
+</tr>
+<tr>
+<td><code>--teste</code> dá 401</td>
+<td>Token errado, telemóvel desactivado</td>
+<td><code>sms_device_new</code> novo + <code>--configurar</code></td>
+</tr>
+<tr>
+<td><code>--teste</code> "Sem ligação"</td>
+<td>Sem internet; endereço mal escrito</td>
+<td>Verificar <code>https://…</code> sem barra no fim</td>
+</tr>
+<tr>
+<td>Mensagens "Falhou" com erro de permissão</td>
+<td>Falta permissão SMS à Termux:API</td>
+<td>Ver passo 3 da secção 11</td>
+</tr>
+<tr>
+<td>Mensagens "Expirado"</td>
+<td>Telemóvel esteve parado &gt; 10 min</td>
+<td>Normal; o utilizador pede outro código</td>
+</tr>
+<tr>
+<td>SMS duplicado (raro)</td>
+<td>Internet caiu entre envio e confirmação</td>
+<td>Inofensivo: o código é o mesmo</td>
+</tr>
+<tr>
+<td>Não consigo entrar no admin (2FA)</td>
+<td>Telemóvel de SMS ainda não ligado</td>
+<td>Ver secção 14</td>
+</tr>
+<tr>
+<td>"Aguarde alguns segundos antes de pedir novo código"</td>
+<td>Limite de 45 s entre pedidos</td>
+<td>Esperar 1 minuto ou <code>admin_reset</code> (limpa o limite)</td>
+</tr>
+<tr>
+<td>Operadora bloqueou o SIM</td>
+<td>Muito tráfego automático</td>
+<td>SIM dedicado; para volume alto, gateway profissional (só muda <code>AURORA_SMS_DRIVER</code>)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>14. Acesso de emergência ao admin (sem SMS)</h2>
+<p>O terminal do cPanel funciona sem 2FA.</p>
+<ol>
+<li>Activar o ambiente:
+   <code>source /home/zbkezlzv/virtualenv/aurora_app/3.11/bin/activate
+   cd /home/zbkezlzv/aurora_app</code></li>
+<li>Repor a conta de admin (pede a palavra-passe duas vezes; mínimo 10 caracteres):
+   <code>python manage.py admin_reset --email eu@exemplo.com --phone 845036325</code>
+   Mostra a linha <strong>"Base de dados em uso: …"</strong>. Se o site e o Terminal usarem bases diferentes (variável <code>AURORA_DB</code> só no site), repita com <code>AURORA_DB=/caminho python manage.py …</code>.</li>
+<li>Ver o código no ecrã (só em emergência): <code>AURORA_SMS_DRIVER=log</code> + <code>AURORA_DEBUG=1</code>, Restart, pedir o código, e <strong>repor</strong> <code>outbox</code> e <code>AURORA_DEBUG=0</code>, Restart.</li>
+</ol>
+<p>Palavra-passe esquecida (conta existente): <code>python manage.py changepassword +2588XXXXXXXX</code>.</p>
+<hr />
+<h2>15. Testes automáticos</h2>
+<p><code>python manage.py test</code> → <strong>81 testes</strong>. Os que cobrem o SMS (<code>core/tests.py</code>):
+<code>SmsDrivers</code> (driver desconhecido, falhas não rebentam o pedido, payload Twilio/Android) e <code>SmsOutboxSystem</code> (token obrigatório, fila vazia e "online", fluxo completo com texto apagado, 3 tentativas, bloqueio expirado, códigos antigos expiram, dois telemóveis sem duplicar, telemóvel alheio não confirma, driver <code>outbox</code> grava o código do login, admin cria telemóvel e token só aparece uma vez, só super-admin acede).</p>
+<p>Teste de ponta a ponta feito: login real → fila → <code>telemovel_sms.py</code> → <code>termux-sms-send</code> (simulado) → confirmação, em cerca de 4 segundos.</p>
+<hr />
+<h2>16. Registo das alterações (por ordem)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Alteração</th>
+<th>Ficheiros</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Versão inicial: só driver <code>log</code> (OTP escrito no log)</td>
+<td><code>accounts/sms.py</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Gateways externos: <strong>Africa's Talking, Twilio, HTTP genérico</strong>; <code>SafeGateway</code> (erros do gateway não rebentam o pedido); comando <code>sms_test</code></td>
+<td><code>accounts/sms.py</code>, <code>sms_test.py</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Driver <strong><code>android</code></strong> (app SMS Gateway for Android, modo Cloud)</td>
+<td><code>accounts/sms.py</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Correcção do <strong>erro 403</strong> (a protecção do serviço recusava o <code>User-Agent</code> do Python)</td>
+<td><code>accounts/sms.py</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>sms_test</code> mostra erros legíveis (401, 403, sem ligação)</td>
+<td><code>sms_test.py</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Envio em <strong>segundo plano</strong>, <code>priority 100</code>, <code>ttl 300</code>, sem relatório de entrega (menos atraso)</td>
+<td><code>accounts/sms.py</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Sistema próprio <code>outbox</code></strong>: modelos, migração <code>0002</code>, API do telemóvel, driver</td>
+<td><code>models.py</code>, <code>sms_api.py</code>, <code>urls.py</code>, <code>sms.py</code>, migração</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Ecrã <strong>Admin → SMS (telemóveis)</strong> e entrada de menu; acções auditadas</td>
+<td><code>backoffice/*</code>, <code>sms.html</code>, <code>aurora.py</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Programa do telemóvel e arranque automático (Termux)</td>
+<td><code>telemovel/*</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Comandos de recuperação: <code>admin_reset</code>, <code>sms_device_new</code>, <code>gerar_chaves</code></td>
+<td><code>management/commands/*</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td>Guias: <code>GUIA-TELEMOVEL-SMS.html</code>, <code>CHECKLIST-CPANEL.html</code>, este documento</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h3>Alterações ao projecto feitas na mesma altura (relacionadas com a instalação)</h3>
+<ul>
+<li><strong>Apagar utilizadores</strong> (super-admin, em Clientes/Perfis): <code>core/erasure.py</code>, <code>backoffice/views.py</code> (<code>user_delete</code>), <code>templates/admin/clients.html</code>, <code>profiles.html</code>. Contas banidas e administradores não se apagam; fica na auditoria.</li>
+<li><strong>Ficheiros do PWA na raiz</strong> (<code>sw.js</code>, <code>manifest.json</code>, <code>offline.html</code>): <code>core/views_public.py</code>, <code>core/urls.py</code>.</li>
+<li><strong>CSS do admin sem estilo</strong>: correr <code>collectstatic --noinput</code> + Restart; confirmar que não há pasta <code>static</code> na raiz do subdomínio.</li>
+<li><strong>Palavra-passe do admin</strong>: <code>admin_reset</code> ou <code>changepassword</code>; <code>ADMIN_PASSWORD</code> só vale na criação da conta (comando <code>seed</code>).</li>
+</ul>
+<hr />
+<h2>17. Limites conhecidos e evolução</h2>
+<ul>
+<li>O telemóvel é o <strong>ponto único de falha</strong> (bateria, rede, operadora). Mitigação: segundo telemóvel.</li>
+<li>O remetente é o <strong>número do SIM</strong>, não um nome ("Aurora").</li>
+<li><strong>Sem relatório de entrega</strong> da operadora: sabe-se que o telemóvel enviou, não que foi entregue.</li>
+<li>Operadoras podem bloquear SIMs com envios automáticos em volume.</li>
+<li>Para crescer: mudar <code>AURORA_SMS_DRIVER</code> para um gateway profissional (<code>twilio</code>, <code>africastalking</code>, <code>http</code>); o resto do código não muda.</li>
+<li>Ideias futuras: alerta por email quando todos os telemóveis ficarem offline mais de 5 minutos; relatório diário de envios; limite de pedidos de código por IP.</li>
+</ul></main></body></html>

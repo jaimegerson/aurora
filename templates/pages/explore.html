@@ -1,0 +1,36 @@
+{% extends 'base.html' %}{% block title %}Explorar{% endblock %}
+{% block content %}
+<div class="row" style="margin:16px 0 8px">
+  <a class="btn {% if tab != "providers" %}alt{% endif %} sm" href="?tab=providers">Prestadoras</a>
+  <a class="btn {% if tab != "venues" %}alt{% endif %} sm" href="?tab=venues">Guest houses</a>
+</div>
+<form method="get" class="card stack">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <div class="grid2">
+    <div class="field"><label>Cidade</label><select name="city" data-zones="zsel"><option value="">Todas</option>{% for c in cities %}<option value="{{ c.pk }}" {% if g.city == c.pk|stringformat:'s' %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Zona</label><select name="zone" id="zsel" data-selected="{{ g.zone }}"><option value="">Todas</option>{% for z in zones %}<option value="{{ z.pk }}" data-city="{{ z.city_id }}" {% if g.zone == z.pk|stringformat:'s' %}selected{% endif %}>{{ z.name }}</option>{% endfor %}</select></div>
+  </div>
+  {% if tab == 'providers' %}
+  <div class="field"><label>Disponibilidade</label><select name="availability"><option value="">Qualquer</option><option value="now" {% if g.availability == 'now' %}selected{% endif %}>Agora</option><option value="today" {% if g.availability == 'today' %}selected{% endif %}>Hoje</option></select></div>
+  {% endif %}
+  <details {% if adv_open %}open{% endif %}><summary class="btn alt sm">Filtros avançados</summary>
+    <div class="stack" style="margin-top:.8rem">
+      <div class="field"><label>Avaliação mínima</label><select name="min_rating"><option value="">—</option>{% for n in "345" %}<option value="{{ n }}" {% if g.min_rating == n %}selected{% endif %}>{{ n }}★</option>{% endfor %}</select></div>
+      <label class="check"><input type="checkbox" name="verified" value="1" {% if g.verified %}checked{% endif %}> <span>Só verificados</span></label>
+      {% if tab == 'providers' %}
+        <div class="field"><label>Idioma</label><select name="language"><option value="">—</option>{% for l in langs %}<option {% if g.language == l %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+        <div class="field"><label>Serviço</label><select name="service"><option value="">—</option>{% for s in services %}<option value="{{ s.pk }}" {% if g.service == s.pk|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
+      {% else %}
+        <div class="grid2"><div class="field"><label>Preço mín. (MT)</label><input type="number" name="price_min" value="{{ g.price_min }}"></div><div class="field"><label>Preço máx. (MT)</label><input type="number" name="price_max" value="{{ g.price_max }}"></div></div>
+        <div class="field"><label>Comodidades</label><div class="chips">{% for a in amenities %}<label><input type="checkbox" name="amenities" value="{{ a.pk }}" {% if a.pk|stringformat:'s' in sel_amenities %}checked{% endif %}> {{ a.name }}</label>{% endfor %}</div></div>
+        <input type="hidden" name="near" id="near" value="{{ g.near }}"><div class="row"><button type="button" class="btn alt sm" id="geo-btn">Perto de mim</button><select name="km"><option value="5">5 km</option><option value="10" selected>10 km</option><option value="25">25 km</option></select></div>
+      {% endif %}
+    </div></details>
+  <button class="btn">Pesquisar</button>
+</form>
+{% if adv_blocked %}<div class="flash err">Os filtros avançados requerem um plano. <a href="{% url 'plans' %}">Ver planos</a></div>{% endif %}
+<div class="cards" style="margin-top:16px">
+  {% for p in page %}{% if tab == 'providers' %}{% include 'partials/provider_card.html' %}{% else %}{% with v=p %}{% include 'partials/venue_card.html' %}{% endwith %}{% endif %}{% empty %}<div class="card muted">Sem resultados.</div>{% endfor %}
+</div>
+{% include 'partials/pager.html' %}
+{% endblock %}

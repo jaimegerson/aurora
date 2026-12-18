@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Criar conta{% endblock %}
+{% block content %}
+<div class="stack" style="max-width:640px;margin:20px auto">
+  <h1>Criar conta</h1>
+  <p class="muted">Escolha o tipo de perfil. Todas as contas exigem 18 anos ou mais e telemóvel verificado por SMS.</p>
+  <a class="card" href="{% url 'register_form' 'client' %}" style="display:block;color:inherit"><h3>Sou cliente</h3><p class="muted" style="margin:0">Procurar prestadoras e locais, conversar, reservar e avaliar.</p></a>
+  <a class="card" href="{% url 'register_form' 'provider' %}" style="display:block;color:inherit"><h3>Sou prestadora</h3><p class="muted" style="margin:0">Mulher adulta que cria o seu próprio perfil, de livre vontade. Exige verificação de identidade.</p></a>
+  <a class="card" href="{% url 'register_form' 'venue' %}" style="display:block;color:inherit"><h3>Tenho uma guest house</h3><p class="muted" style="margin:0">Estabelecimento registado que oferece alojamento. Exige verificação do negócio.</p></a>
+  <p class="center small">Já tem conta? <a href="{% url 'login' %}">Entrar</a></p>
+</div>
+{% endblock %}

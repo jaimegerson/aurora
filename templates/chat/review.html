@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% block title %}Avaliar{% endblock %}
+{% block content %}
+<form class="stack" style="max-width:640px;margin:16px auto" method="post">{% csrf_token %}
+  <h1>Avaliar a experiência</h1>
+  <p class="muted">Avalie o serviço e a experiência (respeito, pontualidade, segurança, higiene) — nunca o corpo ou a aparência. Não inclua telefones nem dados pessoais.</p>
+  {% if errors %}<div class="flash err">{{ errors }}</div>{% endif %}
+  {% for type, name, crit in targets %}
+  <div class="card stack"><h2>{{ name }}</h2>
+    <input type="hidden" name="{{ type }}-go" value="1">
+    {% for k, label in crit.items %}
+      <div class="field"><label>{{ label }}</label><div class="chips">{% for n in "12345" %}<label><input type="radio" name="{{ type }}-{{ k }}" value="{{ n }}" required> {{ n }} ★</label>{% endfor %}</div></div>
+    {% endfor %}
+    <div class="field"><label>Comentário curto (opcional)</label><textarea name="{{ type }}-comment" maxlength="500"></textarea></div></div>
+  {% empty %}<div class="card muted">Já avaliou esta reserva.</div>{% endfor %}
+  {% if targets %}<button class="btn">Publicar avaliação</button>{% endif %}
+</form>
+{% endblock %}
